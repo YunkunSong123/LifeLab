@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LifeLab · 青禾镇</title>
+  <link rel="stylesheet" href="/style.css" />
+  <header>
+    <div class="bar">
+      <div class="logo"><i></i>LifeLab</div>
+      <nav>
+        <button data-page="0" class="on">小镇实况</button
+        ><button data-page="1">居民档案</button
+        ><button data-page="2">社会演变</button>
+      </nav>
+      <div class="grow"></div>
+      <select id="worlds" aria-label="切换实验"></select>
+      <button id="setup">实验设置</button>
+    </div>
+  </header>
+  <main>
+    <section class="heading">
+      <div>
+        <h1>青禾镇 <span id="status"></span></h1>
+        <div id="date"></div>
+      </div>
+      <div class="grow"></div>
+      <div class="buttons">
+        <button id="origin" title="查看起点">回到起点</button
+        ><button id="tick">+5 分钟</button><button id="next">+1 天</button
+        ><button id="fast">+30 天</button>
+        <select id="speed" aria-label="播放速度">
+          <option value="1">1×</option>
+          <option value="4">4×</option>
+          <option value="16">16×</option>
+          <option value="60">60×</option>
+        </select>
+        <button class="primary" id="play">▶ 运行</button>
+      </div>
+    </section>
+    <div id="error" role="alert"></div>
+    <section id="notice" hidden></section>
+    <section id="impact" hidden></section>
+    <section id="stats"></section>
+    <div id="grid">
+      <div id="left">
+        <div class="panel" id="town">
+          <div class="title">
+            <h2>小镇地图</h2>
+            <span id="hour"></span>
+            <div class="grow"></div>
+            <div id="layers" class="switch">
+              <button data-layer="0" class="active">生活</button
+              ><button data-layer="1">交友</button
+              ><button data-layer="2">雇佣</button>
+            </div>
+          </div>
+          <div class="scene">
+            <canvas
+              id="map"
+              width="1100"
+              height="610"
+              aria-label="点击地图上的居民查看生活"
+            ></canvas>
+            <div id="tip"></div>
+          </div>
+          <div class="clock">
+            <span>00:00</span
+            ><input
+              id="minute"
+              type="range"
+              min="0"
+              max="1440"
+              step="5"
+              value="720"
+              aria-label="观察时刻"
+            /><span>24:00</span>
+          </div>
+          <div id="legend"></div>
+          <section id="rhythm" hidden>
+            <div class="row">
+              <h2>全镇活动</h2>
+              <div class="grow"></div>
+              <small id="sample"></small>
+            </div>
+            <canvas
+              id="activity"
+              width="1152"
+              height="116"
+              aria-label="按五分钟分组的活动人数占比"
+            ></canvas>
+            <div class="axis">
+              <span>00</span><span>06</span><span>12</span><span>18</span
+              ><span>24</span>
+            </div>
+            <div id="activityKey"></div>
+          </section>
+        </div>
+        <div class="panel hidden" id="directory">
+          <div class="title">
+            <h2>居民名册</h2>
+            <div class="grow"></div>
+            <select id="sort">
+              <option>按编号</option>
+              <option>现金最高</option>
+              <option>生活条件最低</option>
+              <option>朋友最多</option>
+            </select>
+          </div>
+          <div id="roster"></div>
+        </div>
+        <div class="panel" id="feed">
+          <div class="title">
+            <h2>小镇动态</h2>
+            <span class="muted" id="eventCount"></span>
+            <div class="grow"></div>
+            <select id="filter">
+              <option>全部事件</option>
+              <option>经营</option>
+              <option>就业</option>
+              <option>友谊</option>
+              <option>活动</option>
+              <option>家庭</option>
+              <option>出生</option>
+              <option>流动</option>
+              <option>约会</option>
+              <option>引荐</option>
+              <option>转岗</option>
+              <option>住房</option>
+              <option>并购</option>
+              <option>技术</option>
+              <option>产业</option>
+              <option>人口</option>
+              <option>互助</option>
+            </select>
+          </div>
+          <div id="events"></div>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="title">
+          <h2>居民观察</h2>
+          <div class="grow"></div>
+          <button id="prev" aria-label="上一位">‹</button
+          ><button id="succ" aria-label="下一位">›</button>
+        </div>
+        <div class="search">
+          <input
+            id="search"
+            autocomplete="off"
+            type="search"
+            placeholder="搜索姓名、编号或职业"
+          />
+          <div id="matches" hidden></div>
+        </div>
+        <div id="profile"></div>
+        <div id="tabs" class="switch">
+          <button data-tab="0" class="active">日常</button
+          ><button data-tab="1">关系</button><button data-tab="2">心理</button
+          ><button data-tab="3">账本</button>
+        </div>
+        <div id="detail"></div>
+      </aside>
+    </div>
+    <section id="charts" class="hidden"></section>
+    <div class="panel timeline">
+      <strong id="day"></strong
+      ><input
+        id="slider"
+        type="range"
+        min="0"
+        max="1"
+        value="0"
+        aria-label="历史回看"
+      /><button id="latest">回到最新</button
+      ><button id="fork">从此日分支</button>
+    </div>
+    <footer>
+      <span>本地仿真 · 5 分钟步进 · 每日结束自动存档</span
+      ><a id="csv" download="社会指标.csv">导出指标 CSV</a
+      ><a id="json" download="世界快照.json">保存快照</a>
+    </footer>
+  </main>
+  <dialog id="settings">
+    <form id="form">
+      <div class="title">
+        <h2>实验设置</h2>
+        <div class="grow"></div>
+        <button type="button" id="close">×</button>
+      </div>
+      <div id="options"></div>
+      <p>
+        新实验等额起步，每人 100
+        枚币、无设备、无关系。仅完整日可分支。单独观察指定冲击时请将随机概率设为
+        0。基本保障由公共账户与超额现金征费筹资，余额不足时等额减发。
+      </p>
+      <div class="buttons">
+        <button id="fresh">新建平等世界</button
+        ><button class="primary" id="branch">创建当前分支</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="/map.js"></script>
+  <script src="/time.js"></script>
+  <script src="/app.js"></script>
+</html>

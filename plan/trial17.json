@@ -1,0 +1,107 @@
+{
+  "base": "5903a9e6c782c9776fae176700597141bbfdcd7a83d81ca93d52819d675d3e4b",
+  "seed": 170931,
+  "arms": {
+    "A": "原始提示和预算",
+    "B": "只加账本预览",
+    "C": "只加日程预览",
+    "D": "只改输出预算",
+    "E": "合并预览、预算、编号与约束检查"
+  },
+  "cases": "b16804adf25756070dc62f8a3bdccb5258f2fdb0094ae69db0a2f95d22ca7867",
+  "queue": "f33e81efe5b206e176827886abd53e61daef500952e42be1125af34a991c19a5",
+  "windows": 2300,
+  "budget_cny": 15.0,
+  "protocol": "ef60059128431f3ddecda7b002653a27ef241fa63cd6de554aa64c2eb899d3fc",
+  "requests": [
+    {
+      "model": "Qwen/Qwen3-8B",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "enable_thinking": true,
+      "thinking_budget": 1280
+    },
+    {
+      "model": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "thinking_budget": 1280
+    },
+    {
+      "model": "ibm-granite/granite-4.2-8b",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 1536,
+      "response_format": {
+        "type": "json_object"
+      },
+      "provider": {
+        "only": [
+          "coreweave/bf16"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true,
+        "max_price": {
+          "prompt": 0.06,
+          "completion": 0.15
+        }
+      },
+      "reasoning": {
+        "enabled": true
+      }
+    },
+    {
+      "model": "mistralai/ministral-8b-2512",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "provider": {
+        "only": [
+          "mistral/zdr"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true,
+        "max_price": {
+          "prompt": 0.15,
+          "completion": 0.15
+        }
+      }
+    },
+    {
+      "model": "meta-llama/llama-3.1-8b-instruct",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "provider": {
+        "only": [
+          "deepinfra/fp8"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true,
+        "max_price": {
+          "prompt": 0.02,
+          "completion": 0.04
+        }
+      }
+    }
+  ]
+}

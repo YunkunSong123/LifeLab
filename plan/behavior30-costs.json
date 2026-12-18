@@ -1,0 +1,22 @@
+{
+  "behavior30": {
+    "cost": 0.21765168,
+    "count": 280,
+    "manifest": "8c7e68c1a2621607eb2fb80025d7a652a11c3195ac22f155deb481df22119242"
+  },
+  "behavior30b": {
+    "cost": 0.041184144,
+    "count": 40,
+    "manifest": "357838295b501df739aabebd03cdb2183948cb0e17d7999b851e737fc11131d4"
+  },
+  "behavior30c": {
+    "cost": 0.003047544,
+    "count": 6,
+    "manifest": "db051ad85dd6f42b7a2506ae40ff7b625fb819c0bca18a4df3f484d02e35785d"
+  },
+  "behavior30d": {
+    "cost": 0.041112864,
+    "count": 40,
+    "manifest": "39ee45913b5600466f120212a24e67d8178b1b37190deb2030994e784a40c9a7"
+  }
+}

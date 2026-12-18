@@ -1,0 +1,196 @@
+{
+  "includedInFormal30c": [
+    "formal30",
+    "formal30b"
+  ],
+  "previousSpend": {
+    "behavior30": 0.21765168,
+    "behavior30b": 0.041184144,
+    "behavior30c": 0.003047544,
+    "behavior30d": 0.041112864,
+    "compare27": 10.879088472,
+    "formal25": 7.623369144,
+    "formal26": 10.844849304,
+    "formal27": 3.809073096,
+    "formal28": 15.891710184,
+    "formal29": 16.457138424,
+    "formal30-start1": 0.127545264,
+    "formal30c": 5.186632248,
+    "probe31": 0.55067148,
+    "probe31b": 0.27486252,
+    "probe31c": 0.342441504,
+    "probe31d": 0.211072824,
+    "probe32": 0.347692824,
+    "probe32b": 0.716728824,
+    "probe32c": 0.0216054,
+    "probe32d": 0.474852456,
+    "probe33": 0.05091408,
+    "probe33b": 0.098064936,
+    "probe33c": 0.114441336,
+    "probe33d": 0.089310744,
+    "probe34": 0.052717176,
+    "probe34b": 0.525075192,
+    "probe34c": 0.16448184,
+    "probe35": 0.163793592,
+    "probe35b": 0.405478656,
+    "probe35c": 1.309873824
+  },
+  "stages": {
+    "behavior30": {
+      "calls": 280,
+      "cost": 0.21765168,
+      "manifest": "8c7e68c1a2621607eb2fb80025d7a652a11c3195ac22f155deb481df22119242"
+    },
+    "behavior30b": {
+      "calls": 40,
+      "cost": 0.041184144,
+      "manifest": "357838295b501df739aabebd03cdb2183948cb0e17d7999b851e737fc11131d4"
+    },
+    "behavior30c": {
+      "calls": 6,
+      "cost": 0.003047544,
+      "manifest": "db051ad85dd6f42b7a2506ae40ff7b625fb819c0bca18a4df3f484d02e35785d"
+    },
+    "behavior30d": {
+      "calls": 40,
+      "cost": 0.041112864,
+      "manifest": "39ee45913b5600466f120212a24e67d8178b1b37190deb2030994e784a40c9a7"
+    },
+    "compare27": {
+      "calls": 17676,
+      "cost": 10.879088472,
+      "manifest": "918bad8c60704dece9b8f5517b1c0cd398fc23e2b15e555a2b794e1489cd37a8"
+    },
+    "formal29": {
+      "calls": 24012,
+      "cost": 16.457138424,
+      "days": {
+        "1": 86,
+        "2": 0
+      },
+      "manifest": "4ebb68489a4ae256053cca1f06bf7db9150b490a38ffcc58c7c3d8e1481e1e95"
+    },
+    "formal30": {
+      "calls": 4476,
+      "cost": 2.774579472,
+      "days": {
+        "1": 10,
+        "2": 0
+      },
+      "manifest": "89cc01d81c0081cc462821a214c17cb741e0f28be5dde5dc1945418a717488dc"
+    },
+    "formal30-start1": {
+      "calls": 389,
+      "cost": 0.127545264,
+      "manifest": "0f6a4601a5417e400cea90e0c898f6deaf04e8d94a4c4a89882d50186dd4f8ea"
+    },
+    "formal30b": {
+      "calls": 5036,
+      "cost": 3.139939872,
+      "days": {
+        "1": 12,
+        "2": 0
+      },
+      "manifest": "f4733ad1bc14721940b558da8b904b61f3118e884ee54f7339427de35b2d48ca"
+    },
+    "formal30c": {
+      "calls": 8007,
+      "cost": 5.186632248,
+      "days": {
+        "1": 19,
+        "2": 0
+      },
+      "manifest": "8b12699c911db64e055926e9b8601f1bfbde13b5f30622f25d5294c7f6e337ca"
+    },
+    "probe31": {
+      "calls": 663,
+      "cost": 0.55067148,
+      "manifest": "7a396922ead90e9547d1d4db5f5ed18c5edcf48e101220dda067ec417a13679d"
+    },
+    "probe31b": {
+      "calls": 460,
+      "cost": 0.27486252,
+      "manifest": "edc562b86d21a2204ba0b9ff722cd6a03f71daf0fe381203415ca65a41cc184a"
+    },
+    "probe31c": {
+      "calls": 479,
+      "cost": 0.342441504,
+      "manifest": "e04a59497cf23530d92a69ad249c5a45914a775b71375213a6ad5ee2e189817a"
+    },
+    "probe31d": {
+      "calls": 360,
+      "cost": 0.211072824,
+      "manifest": "2ea5c0a08cf8bf1aff0d9a54dae39569b2c8e8ec201412b6c0471605dc66b4ce"
+    },
+    "probe32": {
+      "calls": 480,
+      "cost": 0.347692824,
+      "manifest": "b8937b43d31ad09e021b95dcd1e8f552f99f8349e4f8e0a4525bbda3fbac8279"
+    },
+    "probe32b": {
+      "calls": 1313,
+      "cost": 0.716728824,
+      "manifest": "4669e3b5898448d9645f4cc57361a59a9b85815cb1893fa671a52d27b274375d"
+    },
+    "probe32c": {
+      "calls": 12,
+      "cost": 0.0216054,
+      "manifest": "b574001cd7eac2cee031e411a25206624a7eb208556c3b3057741d91f9e2ac05"
+    },
+    "probe32d": {
+      "calls": 839,
+      "cost": 0.474852456,
+      "manifest": "e541a6501da9bd3299b8a3658d7d05b397475cc41c6cf6460f0148581a2c6994"
+    },
+    "probe33": {
+      "calls": 322,
+      "cost": 0.05091408,
+      "manifest": "24a7a0d5538a2920e46c61fb0c968a9d96b33f19c6694f3e91b045a3faabdcae"
+    },
+    "probe33b": {
+      "calls": 644,
+      "cost": 0.098064936,
+      "manifest": "639ce3b1d2f4a9c1ac60e0f5160fc8d6a8cc7059d47c9cec1cfbbe00af900c4e"
+    },
+    "probe33c": {
+      "calls": 483,
+      "cost": 0.114441336,
+      "manifest": "e7e6e81894803e79df161d0b49bc5e44790115525c84900616adb0d2a566fb9b"
+    },
+    "probe33d": {
+      "calls": 562,
+      "cost": 0.089310744,
+      "manifest": "5712c73d9737169df81bec028cf3d5b32a861e145957d90b212d445114b230ae"
+    },
+    "probe34": {
+      "calls": 480,
+      "cost": 0.052717176,
+      "manifest": "8bd857c6ced55030a3a789525507e127b53f8f418e23a1454241396fb7d3e584"
+    },
+    "probe34b": {
+      "calls": 1021,
+      "cost": 0.525075192,
+      "manifest": "5d3e5feab5ab3e71724a1ab298186de2915aa1d1562f4a2c52bb7c999a3161ca"
+    },
+    "probe34c": {
+      "calls": 1193,
+      "cost": 0.16448184,
+      "manifest": "4469226b8afd7f3efc9d69a114b0b3097d1f327155fe9154c9351f5ab1744146"
+    },
+    "probe35": {
+      "calls": 243,
+      "cost": 0.163793592,
+      "manifest": "bc92000d6dc714ccc2aae5e9cb05f1271bafe472212a7fa6ea700d86ffa8a1a4"
+    },
+    "probe35b": {
+      "calls": 603,
+      "cost": 0.405478656,
+      "manifest": "fb9c668c879ccda4e0a14b834344c455f0678d0f60747718090dc4e91dc8f519"
+    },
+    "probe35c": {
+      "calls": 1783,
+      "cost": 1.309873824,
+      "manifest": "36e1b0cb2c382a0748ad5daba90a1ebe1c6553b8918f606a12add464f3b6997e"
+    }
+  }
+}

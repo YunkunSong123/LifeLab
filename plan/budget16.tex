@@ -1,0 +1,49 @@
+\pg{34}{全流程预计花费多少？}
+\sub{从测试到两镇三年的请求量}
+每镇 100 人，每年 360 天，每人每天最多三次主动决策。按所有居民用尽窗口估算，睡眠、履约和缺席会减少实际用量。每一项隔离测量均从快照发出，不改变居民生活。
+\par\begingroup\small
+\begin{tabularx}{\linewidth}{@{}p{29mm}Xr@{}}
+\toprule
+阶段 & 计算方法 & 逻辑请求\\\midrule
+准入与短试 & 五款各 460 次，再用一镇 100 人跑 7 天，每天 3 次 & 4,400\\
+日常决策 & 两镇合计 200 人，每人 $1{,}080\times3$ 次 & 648,000\\
+幸福与人格 & 每人 36 次月度问卷。人格在 6 个时点各用两版自评与两版情境题，共 24 次 & 12,000\\
+访谈与偏好 & 每人入镇前 1 次，5 轮各 2 次访谈与 8 次配对测量 & 10,200\\\midrule
+全程 & 674,600 次，另按 10\% 重试估算 & 742,060\\
+\bottomrule\end{tabularx}\par\endgroup
+{\small 每轮轮换社交、合作、互助场景，镇内各模型平衡分配。职业三分支各用两套措辞，再加两个单独收入分支，共八次。重试比例是情境假设，每请求最多重试一次。}
+\sub{基准情境约 300 元，实际按账单复算}
+每款约 148,412 次尝试，每次输入 800 词元。前三款平均输出 384 词元，含计费推理，后两款 128 词元。均值不作为强制截断上限。按每美元 7.2 元换算，不扣缓存折扣。
+\par\begingroup\small
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+端点（价格来源见第 25B 节） & 输入单价 & 输出单价 & 人民币小计\\\midrule
+Qwen3 8B、DeepSeek 蒸馏版 & 免费 & 免费 & 0.00\\
+\refweb{https://openrouter.ai/api/v1/models/ibm-granite/granite-4.2-8b/endpoints}{Granite 4.2 8B} & 0.06 & 0.15 & 112.84\\
+\refweb{https://openrouter.ai/api/v1/models/mistralai/ministral-8b-2512/endpoints}{Ministral 3 8B} & 0.15 & 0.15 & 148.74\\
+\refweb{https://openrouter.ai/api/v1/models/meta-llama/llama-3.1-8b-instruct/endpoints}{Llama 3.1 8B Instruct} & 0.02 & 0.04 & 22.57\\
+\bottomrule\end{tabularx}\par\endgroup
+{\small 付费单价为美元／百万词元。2026 年 12 月 17 日目录快照。\refweb{https://openrouter.ai/docs/faq}{OpenRouter 标准卡充值}按一次 5.5\%，最低 0.80 美元。推理费 284.15 元，手续费 15.63 元，合计 299.78 元。未计税费、汇兑差额、人工与本机用电。}
+
+\pg{35}{两座镇要跑多久？}
+\sub{以七天短试测得的端到端速度排期}
+定义 $q$ 为五条路由合计的实际请求尝试数除以墙钟秒数，计入排队、重试等待、最慢端点、结算与写盘。不要把并发请求的各自耗时相加。基准时长为 $742{,}060/(3600q)$ 小时。下表只作排期，不含人工验收、停机或额外改版测试。
+\par\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+全系统吞吐 & 1 次/秒 & 2 次/秒 & 5 次/秒 & 10 次/秒\\\midrule
+全流程小时 & 206.1 & 103.1 & 41.2 & 20.6\\
+连续运行天数 & 8.59 & 4.29 & 1.72 & 0.86\\
+\bottomrule\end{tabularx}\par
+\sub{每多想一会儿，要多付多少？}
+同样的请求量下，输入和计费输出变化会改变费用。推理模型的输出列已包含思考消耗。以两条免费路由可持续使用为前提，合计含一次充值费。
+\par\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+情境 & 输入 & 推理款输出 & 直接款输出 & 全程人民币\\\midrule
+较短回答 & 600 & 256 & 80 & 216.00\\
+基准 & 800 & 384 & 128 & 299.78\\
+长记忆与长推理 & 1,200 & 1,152 & 256 & 560.78\\
+高用量压力测试 & 1,500 & 2,048 & 512 & 844.92\\
+\bottomrule\end{tabularx}\par
+\sub{先确认免费路由能承受多少请求}
+基准下硅基流动两款合计约 29.7 万次。若合计每秒跑 5 次且负载均匀，这两款合计约需每分钟 120 次、14.2 万词元。以账户实际\refweb{https://docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation}{限流与配额}为准。若某款每天只够 1 万次，单该端点至少需 15 个配额日。超限先降速，不跨模型补位。
+\boxx{\textbf{开跑决策}\quad 先核对准入和七天短试的质量、每款峰值速率与费用，再锁定总额。若免费 Qwen 不可用，\refweb{https://www.siliconflow.cn/models/Qwen\%2FQwen3-VL-8B-Thinking}{Qwen3-VL-8B-Thinking} 仅作为换模备选。按输入 0.5、输出 5 元／百万词元，基准增约 344 元，合计约 644 元。换模须另行验收。}

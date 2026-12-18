@@ -1,0 +1,17 @@
+{
+  "probe34": {
+    "cost": 0.052717176,
+    "count": 480,
+    "manifest": "8bd857c6ced55030a3a789525507e127b53f8f418e23a1454241396fb7d3e584"
+  },
+  "probe34b": {
+    "cost": 0.525075192,
+    "count": 1021,
+    "manifest": "5d3e5feab5ab3e71724a1ab298186de2915aa1d1562f4a2c52bb7c999a3161ca"
+  },
+  "probe34c": {
+    "cost": 0.16448184,
+    "count": 1193,
+    "manifest": "4469226b8afd7f3efc9d69a114b0b3097d1f327155fe9154c9351f5ab1744146"
+  }
+}

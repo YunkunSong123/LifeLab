@@ -1,0 +1,160 @@
+\documentclass[UTF8,11pt,fontset=windows]{ctexart}
+\usepackage[margin=22mm,top=24mm,bottom=23mm]{geometry}
+\usepackage{amsmath,tikz,tabularx,booktabs,fancyhdr,hyperref}
+\usetikzlibrary{arrows.meta}
+\definecolor{ink}{HTML}{132F42}
+\definecolor{sea}{HTML}{00786E}
+\definecolor{fog}{HTML}{EAF4F1}
+\definecolor{sun}{HTML}{C3542E}
+\pagestyle{fancy}\fancyhf{}\setlength{\headheight}{16pt}
+\fancyhead[L]{\small\color{sea} LIFELAB\quad 生活与社会仿真实验室}
+\fancyhead[R]{\small 环境设计示例\quad 2026.12.17}
+\fancyfoot[L]{\small\color{sea}API 实验版\quad /\quad 研究计划 0.16}
+\fancyfoot[R]{\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.45}
+\newcommand{\pg}[2]{\clearpage\pdfbookmark[1]{#2}{p#1}{\large\color{sun}#1}\par{\LARGE\bfseries #2}\par\vspace{2mm}}
+\newcommand{\sub}[1]{\par\vspace{2mm}{\large\bfseries\color{sea}#1}\par}
+\newcommand{\boxx}[1]{\par\medskip\begingroup\setlength{\fboxsep}{10pt}\colorbox{fog}{\parbox{\dimexpr\linewidth-20pt}{#1}}\endgroup\par}
+\tikzset{n/.style={draw=sea,fill=fog,rounded corners=3pt,minimum height=10mm,align=center,font=\small},a/.style={-{Stealth},thick,sea}}
+\hypersetup{hidelinks,pdftitle={LifeLab 青禾镇｜五款 8B 模型混合社会实验计划 0.16},pdfauthor={LifeLab},bookmarksnumbered=true}
+\newcommand{\topic}[1]{\clearpage\fancyhead[R]{\small #1\quad 2026.12.17}}
+\newcommand{\refweb}[2]{\href{#1}{\textcolor{sea}{\underline{#2}}}}
+\begin{document}\pdfbookmark[0]{LifeLab 研究计划 0.16}{cover}\color{ink}
+\thispagestyle{empty}
+{\Large\color{sea}LIFELAB\hfill 青禾镇　研究与开发计划书　0.16}\par
+\vspace{14mm}
+{\fontsize{36}{48}\selectfont\bfseries 一座小镇，\\多种人生}\par
+\vspace{4mm}
+{\Large 五款 8B 模型的人生轨迹、幸福与阶级观念}\par
+\vspace{14mm}
+\begin{tikzpicture}[x=.65cm,y=1cm]
+\foreach \i in {0,6,12,18,24}{\draw[ink!20] (\i,0)--(\i,3.5) node[above,text=ink]{\small \i 时};}
+\foreach \x/\z/\y/\c/\t in {0/7/2/ink/睡眠,7/9/2/sun/早餐,9/17/2/sea/日班,17/21/2/sun/陪伴,21/24/2/ink/休息,0/7/0/ink/睡眠,7/12/0/sun/自由活动,12/20/0/sea/晚班,20/22/0/sun/晚餐,22/24/0/ink/休息}{
+\fill[\c] (\x,\y) rectangle (\z,\y+1.1);
+\node[white,font=\small] at ({(\x+\z)/2},\y+.55){\t};}
+\draw[sun,very thick] (17,-.2)--(17,1.8) node[midway,below=11mm]{17 时托育结束};
+\end{tikzpicture}
+\vspace{10mm}
+\sub{收入相同，生活会有多不同？}
+图中两人都工作八小时。一个下午五点下班，一个晚上八点才离岗。班次会改变谁能接孩子、结交朋友、参加晚市，也可能改变几年后的财富和生活满意度。上图仅示意时间取舍。
+\boxx{\textbf{正式设计只保留 B 组}\quad 两镇各随访三年，每镇五款 8B 模型经 API 各控制 20 人。追踪谁取得世俗成功、谁生活得更好，以及不同经历能否带来稳定的群体认同。8B 端点尚未试跑。第 34--35 节列出费用与用时。}
+\vfill
+\textbf{阅读路线}\quad 章节号见标题上方，页脚为实际页码。\\
+01--10　环境与家庭设计\quad 11--15　测量方法\quad 16--19　关系与结算示例\\
+20--23Z4　本地实现与三年复核\quad 24--36　五款 8B 模型的 API 实验
+\pg{01}{研究目标与证据边界}
+\sub{问题一　何谓成功，谁生活得更好？}
+在经济资源相同、制度一致的起点，比较五种模型在共同市场中的财富、工作、朋友和生活福祉。观察成功排名与幸福排名是否分离，并检验同一模型的居民在不同经历后，是否仍表现出相似的大五人格和 MBTI 倾向。
+\sub{问题二　行为差异如何与分层相连？}
+先看模型的求职、消费与结交朋友的选择，随后观察资产差距、劳动位置和跨群体交往。最后核对居民是否在没有阶级提示时，主动描述经济群体、定位自身，并据此选择合作对象或共同采取行动。
+\boxx{\textbf{三种材料要分开读}\quad 第 23W--23Z4 节记录当前实现。第 20--23V 节为历史复核。第 24 节起为 B 组方案及离线接口验收。旧版托育、换班与活动示例只用于说明机制。}
+\sub{把开放生活做成可扩展的行动}
+居民可以求职、发呆、辞职、睡觉、学习、买菜、做饭、发起约会或选择独居。新活动只需登记持续时间、地点、参与者、消耗、前提和结果。语言模型可以提出未登记的意图，环境先尝试将其拆成合法动作，无法执行时原样保留提案并返回原因。
+\par\begin{tabularx}{\linewidth}{@{}p{26mm}XX@{}}
+\toprule
+行动示例 & 需要满足的条件 & 世界如何处理结果\\\midrule
+开读书会 & 有场地、空闲时段和受邀人 & 接受者占用日历，拒绝者不扣时间\\
+学烘焙 & 课程有名额，学费和时间足够 & 练习后参加技能测验，允许失败\\
+临时换班 & 同事接受、资质匹配、仍有覆盖 & 原子交换两个班次，失败则都保留\\
+什么也不做 & 当前时段无强制履约 & 时间流逝，饥饿等状态照常变化\\
+\bottomrule
+\end{tabularx}\par
+\sub{研究边界}
+世俗成功分仅供研究者统计。不得给模型预设性格、阶层、人生目标或得分奖励。比较范围限于选定版本、语言、代理框架与本镇制度。
+\pg{02}{构建图一　世界如何接入不同居民}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\t in {0/规则策略,4/强化学习,8/本地模型,12/远程模型}{
+\node[n,minimum width=32mm] at (\x,0){\t};
+\draw[a](\x,-.5)--(\x,-1.05);}
+\node[n,fill=ink,text=white,minimum width=155mm] at (6,-1.6){统一接口 \quad 观察个人状态、提交行动、接收结果、保存记忆};
+\draw[a](6,-2.1)--(6,-2.8);
+\node[n,minimum width=155mm] at (6,-3.35){世界内核 \quad 时钟、日历、权限、随机流、冲突仲裁};
+\foreach \x/\t/\u in {0/劳动市场/岗位与生产,4/商品市场/价格与库存,8/社会关系/朋友与家庭,12/个人状态/睡眠与感受}{
+\node[n,minimum width=32mm,minimum height=15mm] at (\x,-5.3){\t\\\u};
+\draw[a](\x,-3.85)--(\x,-4.5);
+\draw[a](\x,-6.05)--(\x,-6.85);}
+\node[n,minimum width=155mm,fill=ink,text=white] at (6,-7.4){统一账本与事件流 \quad 资源转移、行动结果、关系变化、失败原因};
+\foreach \x/\t in {1/个人生活回放,6/快照与分支世界,11/群体及代际指标}{
+\draw[a](\x,-7.9)--(\x,-8.55);
+\node[n,minimum width=45mm] at (\x,-9.1){\t};}
+\end{tikzpicture}
+\end{center}
+{\small\color{sea}图 1　拟建模块及写入顺序。下一轮观察由已结算的账本生成，个人只能看到获准信息。}
+\sub{一轮结算的五个步骤}
+\begin{center}
+\begin{tikzpicture}
+\foreach \i/\t in {0/个人观察,1/自主排程,2/约束校验,3/同步结算,4/事件快照}{
+\node[n,minimum width=25mm] (s\i) at (3.25*\i,0){\t};}
+\foreach \i/\j in {0/1,1/2,2/3,3/4}{\draw[a](s\i)--(s\j);}
+\end{tikzpicture}
+\end{center}
+本地以五分钟为最小刻度，日末更新心情。拟在关键窗口让模型制定计划。所有人从同一时点读取世界。先锁定已签合同，再按公开条件处理申请；同分时用可回放抽签，避免编号靠前形成长期优势。
+\sub{世界和 Agent 各有自己的记忆}
+世界账本只保存可核验的事件。每个居民单独保存偏好、承诺和对他人的判断。研究者可查看全局因果链，决策接口不能读取他人私密状态或未来事件。更换策略时先保留账户与日历，无法迁移的私有记忆必须记录为干预。
+
+\pg{03}{工作、消费与幸福如何连接}
+\begingroup\renewcommand{\arraystretch}{1.18}\setlength{\parskip}{3pt}\sub{求职是一场双向选择}
+雇主用预算发布岗位、工资、班次、技能门槛、合同期和排班提前量。居民筛选可见空缺，投递申请并声明可工作时段。雇主按技能测验与时段匹配发出限时录用，居民比较多份邀约，接受一份后释放冲突名额。落选者可培训、做临工或继续找工作。
+\par\begin{tabularx}{\linewidth}{@{}l l r r X@{}}
+\toprule
+岗位 & 班次 & 时薪 & 日薪 & 关键取舍\\\midrule
+面包店学徒 & 06--12 & 12 & 72 & 早起，下午可接送\\
+仓库管理员 & 09--17 & 14 & 112 & 稳定，不能远程\\
+餐厅服务员 & 12--20 & 14 & 112 & 可能错过晚间托育\\
+设备维修员 & 10--16 & 23 & 138 & 需要通过技能考核\\
+自由译员 & 自选 4 小时 & 20 & 80 & 只有接单成功才有收入\\
+\bottomrule
+\end{tabularx}\par
+{\small 表中均为虚拟币和示例参数。试验先用固定岗位，再允许居民购置工具、创业和发布岗位。工资由雇主账户支付，商品销售回款；无力履约时停止新招聘并记录欠薪。}
+\sub{每件商品都要占用预算或时间}
+\par\begin{tabularx}{\linewidth}{@{}l r l X@{}}
+\toprule
+商品或服务 & 价格 & 占用时间 & 可能改变的状态\\\midrule
+食材包 & 5 & 做饭 1 小时 & 饱腹，和家人共同进餐可增加互动\\
+外卖 & 11 & 当轮即取 & 同等饱腹，省下做饭时间\\
+电影票 & 9 & 2 小时 & 兴趣满足，同一影片重复体验衰减\\
+床垫 & 90 & 耐用品 & 睡眠恢复效率提高，随使用折旧\\
+延时托育 & 6 & 每小时计价 & 释放照护者时间，受服务容量限制\\
+\bottomrule
+\end{tabularx}\par
+\sub{幸福指数中的生活条件分}
+成人每天把休息、饱腹、经济安全、联结、自主、成长六项状态分别归一到 0 至 100。条件分为 $H_{it}=\sum_k w_{ik}s_{ikt}$，权重非负且合计为 1。基准用等权，另用同一批记录重算其他权重。购买只改变实际体验，库存本身不加幸福分。
+\boxx{例如休息下降 18 分、联结上升 6 分，其余不变，等权指数净降 2 分。另报每项原始值与过去 28 天均值，检验换权重后结论是否反转。}
+\par\endgroup\input{town.tex}\pg{10}{构建图二　从相遇到下一代独立}
+\begin{center}
+\begin{tikzpicture}
+\node[n] (m) at (0,0){相遇与邀请};
+\node[n] (d) at (5,0){双方同意约会};
+\node[n] (r) at (10,0){确认伴侣关系};
+\node[n] (f) at (0,-2){独处或保持朋友};
+\node[n] (h) at (5,-2){协商同住与分账};
+\node[n] (b) at (10,-2){共同育儿意愿};
+\node[n,fill=ink,text=white] (c) at (10,-4){新生 Agent};
+\node[n] (k) at (5,-4){上学与自主选择};
+\node[n] (u) at (0,-4){成年与独立账户};
+\draw[a](m)--(d);\draw[a](d)--(r);\draw[a](m)--node[right]{\small 拒绝}(f);
+\draw[a](r)--(h);\draw[a](r)--(b);\draw[a](h)--(b);
+\draw[a](b)--node[right]{\small 等待期}(c);\draw[a](c)--(k);\draw[a](k)--(u);
+\end{tikzpicture}
+\end{center}
+{\small\color{sea}图 2　其中一条可选生活路径。成年后可进入同一社会；同住、恋爱和育儿分别决定。}
+\sub{两个人如何建立或结束关系}
+同事、邻居或兴趣活动带来相遇机会。每人分别更新好感、信任、冲突和想要独处的程度。成年居民单独答复约会与同住邀请，可拒绝、撤回或主动分开。礼物只改变一次互动体验，不能替代同意。家庭共享账本只接受已授权的转入，分手后按产权清算，照护协议单独保留。
+\sub{孩子有自己的时间、偏好和记忆}
+育儿计划确认后，经过配置的等待期创建独立编号、亲属边和监护记录。幼年以需求驱动，照护者逐时安排看护、进餐与睡眠。学龄期可以选择朋友、兴趣课和休闲。成年时开放求职、迁居和签约权限，保留经历，不复制父母的策略、财富排名或私有记忆。
+\sub{谁来承担没人接孩子的三小时？}
+优先执行已确认的照护安排。若双方都加班，家庭可以请假、换班或预约延时托育。应急服务须有人员和经费。满员时按第 17 节的设计安排延时交接，记录成本和缺口。监护人离世时重排监护，遗产按实验制度结算。
+\boxx{跨代试验采用每年 12 个模拟月、每月 30 天，18 岁为模型成年阈值。短期可用合成家庭验证状态切换，不纳入 B 组样本。长期从出生运行，按事件跳过空闲时段，抽样对照逐小时结果。}
+
+\input{metrics.tex}\input{society.tex}\input{local.tex}\input{audit.tex}
+\input{optimization.tex}
+\input{food.tex}
+\input{holdout.tex}
+\input{resilience.tex}
+\input{common.tex}
+\input{food14.tex}
+\input{screen15.tex}
+\input{experiment.tex}
+\end{document}

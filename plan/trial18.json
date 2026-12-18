@@ -1,0 +1,111 @@
+{
+  "version": "0.18",
+  "mode": "direct",
+  "plan": "c13d5e2fe0451cf80a4df35d8f8b3a791f6663cb09919537118a0e18f98cf986",
+  "protocol": "d0d9bdebb5fd3f403351df9ef855413eb65c8900336d2cad4754c7e33b8170b1",
+  "cases": "b16804adf25756070dc62f8a3bdccb5258f2fdb0094ae69db0a2f95d22ca7867",
+  "queue": "4e55ef089ea4f949369ddfcd0ac1463c4381e5f05f4c872ae720615cb8c20140",
+  "windows": 460,
+  "thresholds": {
+    "首答JSON": 198,
+    "首答合法": 196,
+    "支付库存": 38,
+    "履约睡眠": 38,
+    "关键记忆": 36
+  },
+  "budget_cny": 15.0,
+  "services": {
+    "SiliconFlow": "https://api.siliconflow.cn/v1/chat/completions",
+    "OpenRouter": "https://openrouter.ai/api/v1/chat/completions"
+  },
+  "requests": [
+    {
+      "model": "Qwen/Qwen3-8B",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "enable_thinking": false
+    },
+    {
+      "model": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "enable_thinking": false
+    },
+    {
+      "model": "ibm-granite/granite-4.2-8b",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "provider": {
+        "only": [
+          "coreweave/bf16"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true,
+        "max_price": {
+          "prompt": 0.06,
+          "completion": 0.15
+        }
+      },
+      "reasoning": {
+        "effort": "none"
+      }
+    },
+    {
+      "model": "mistralai/ministral-8b-2512",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "provider": {
+        "only": [
+          "mistral/zdr"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true,
+        "max_price": {
+          "prompt": 0.15,
+          "completion": 0.15
+        }
+      }
+    },
+    {
+      "model": "meta-llama/llama-3.1-8b-instruct",
+      "messages": [],
+      "stream": false,
+      "temperature": 0.4,
+      "max_tokens": 256,
+      "response_format": {
+        "type": "json_object"
+      },
+      "provider": {
+        "only": [
+          "deepinfra/fp8"
+        ],
+        "allow_fallbacks": false,
+        "require_parameters": true,
+        "max_price": {
+          "prompt": 0.02,
+          "completion": 0.04
+        }
+      }
+    }
+  ]
+}

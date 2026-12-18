@@ -1,0 +1,22 @@
+{
+  "probe32": {
+    "cost": 0.347692824,
+    "count": 480,
+    "manifest": "b8937b43d31ad09e021b95dcd1e8f552f99f8349e4f8e0a4525bbda3fbac8279"
+  },
+  "probe32b": {
+    "cost": 0.716728824,
+    "count": 1313,
+    "manifest": "4669e3b5898448d9645f4cc57361a59a9b85815cb1893fa671a52d27b274375d"
+  },
+  "probe32c": {
+    "cost": 0.0216054,
+    "count": 12,
+    "manifest": "b574001cd7eac2cee031e411a25206624a7eb208556c3b3057741d91f9e2ac05"
+  },
+  "probe32d": {
+    "cost": 0.474852456,
+    "count": 839,
+    "manifest": "e541a6501da9bd3299b8a3658d7d05b397475cc41c6cf6460f0148581a2c6994"
+  }
+}

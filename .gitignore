@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.tools/
+.ruff_cache/
+runs/
+results/
+.env*
+build05/
+output/
+
+tmp/
+.playwright-cli/
+*.pem
+*.key
+*.sqlite*

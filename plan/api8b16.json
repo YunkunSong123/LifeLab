@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-17",
+  "status": "proposed_not_live",
+  "worlds": 2,
+  "residents_per_model": 20,
+  "days": 1080,
+  "windows": 3,
+  "screen_per_model": 460,
+  "pilot_days": 7,
+  "isolated_per_resident": {
+    "wellbeing": 36,
+    "personality": 24,
+    "interview": 11,
+    "preference": 40
+  },
+  "exchange_assumption": 7.2,
+  "card_fee": 0.055,
+  "minimum_usd": 0.8,
+  "models": [
+    {
+      "label": "Qwen3 8B",
+      "model": "Qwen/Qwen3-8B",
+      "service": "SiliconFlow",
+      "thinking": true,
+      "currency": "CNY",
+      "input": 0,
+      "output": 0
+    },
+    {
+      "label": "DeepSeek R1 0528 Qwen3 8B",
+      "model": "deepseek-ai/DeepSeek-R1-0528-Qwen3-8B",
+      "service": "SiliconFlow",
+      "thinking": true,
+      "currency": "CNY",
+      "input": 0,
+      "output": 0
+    },
+    {
+      "label": "Granite 4.2 8B",
+      "model": "ibm-granite/granite-4.2-8b",
+      "service": "OpenRouter",
+      "provider": "coreweave/bf16",
+      "thinking": true,
+      "currency": "USD",
+      "input": 0.06,
+      "output": 0.15
+    },
+    {
+      "label": "Ministral 3 8B",
+      "model": "mistralai/ministral-8b-2512",
+      "service": "OpenRouter",
+      "provider": "mistral/zdr",
+      "thinking": false,
+      "currency": "USD",
+      "input": 0.15,
+      "output": 0.15
+    },
+    {
+      "label": "Llama 3.1 8B Instruct",
+      "model": "meta-llama/llama-3.1-8b-instruct",
+      "service": "OpenRouter",
+      "provider": "deepinfra/fp8",
+      "thinking": false,
+      "currency": "USD",
+      "input": 0.02,
+      "output": 0.04
+    }
+  ]
+}
