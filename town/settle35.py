@@ -123,6 +123,9 @@ def orders(world, log, check):
         elif action.startswith("give"):
             item["peer"] = e["peers"][int(action[4:])][0]
             item["paid"] = receipt.get("赠送支出", 0)
+            if item["paid"] and world["cfg"].get("balance43"):
+                target = social30.label(world["people"][item["peer"]])
+                check("立即赠款对象", target, receipt.get("对象"), actor=actor)
         yield item
     for actor, messages in letters.items():
         for message in messages:
@@ -384,8 +387,9 @@ def cash_entries(world, actions, expected, check):
     for attempt in actions:
         if attempt.get("paid"):
             actor, peer = attempt["actor"], attempt["peer"]
-            check("当面赠款对象", peer, world["people"][actor]["meet"], actor=actor)
-            check("当面赠款金额", 5, attempt["paid"], actor=actor)
+            if not world["cfg"].get("balance43"):
+                check("当面赠款对象", peer, world["people"][actor]["meet"], actor=actor)
+            check("赠款金额", 5, attempt["paid"], actor=actor)
             expected.append((actor, peer, 5, "朋友互助"))
     actual = Counter()
     balances = Counter()

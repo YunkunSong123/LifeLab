@@ -135,7 +135,9 @@ def check_day(world, log, last=None):
                     if fresh:
                         findings["仅本人供货却可加购"] += 1
             if "extra" in extras:
-                cost = industry.PRICES[industry.GOODS[extras["extra"]]]
+                from . import policy42
+
+                cost = policy42.service_price(world, p, extras["extra"])
                 if receipt["服务支出"] != (
                     cost if receipt["加购结果"] == "成交" else 0
                 ):
@@ -189,6 +191,14 @@ def check_day(world, log, last=None):
         from . import daily40
 
         daily40.audit(world, rows, log, counts, findings)
+    if world["cfg"].get("balance42"):
+        from . import policy42
+
+        policy42.check_day(world, rows, log, counts, findings)
+    if world["cfg"].get("balance43"):
+        from . import policy43
+
+        policy43.check_day(world, rows, log, counts, findings)
     return counts, findings
 
 

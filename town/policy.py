@@ -143,7 +143,17 @@ class Session:
 
     def _ask(self, w, p, minute, slot, menu, **facts):
         times = {"work": (540,), "market": (1170,), "social": (1080, 1230)}
-        if p["busy"] != minute or minute not in times.get(slot, ()):
+        after_care = (
+            slot == "work"
+            and minute == 540
+            and w.get("cfg", {}).get("balance42")
+            and p["busy"] == p.get("careShift42") > minute
+            and p.get("plan")
+            and p["plan"][-1][2] == "照护孩子"
+            and bool(menu)
+            and all(key.startswith("job") for key in menu)
+        )
+        if (p["busy"] != minute and not after_care) or minute not in times.get(slot, ()):
             raise ValueError("invalid decision window")
         choices = {"pass": "本次不参与", **menu}
         system = SYSTEM

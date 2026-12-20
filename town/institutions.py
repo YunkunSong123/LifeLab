@@ -26,6 +26,22 @@ def sector_slots(w):
     return (gap + 1) // 2 + w.get("vacancies", 0) + (w.get("procurement", 0) + 1) // 2
 
 
+def carry_materials(w):
+    """Return unused fresh inputs to tomorrow's pool within the same outage."""
+    total = w.get("materials", 0)
+    used = w.get("rawUsed42", total)
+    old = w.get("rawCarry42", 0)
+    if not (0 <= used <= total and 0 <= old <= total):
+        raise ValueError("原料领用或隔夜结转不守恒")
+    remaining = total - used
+    carry = 0
+    if w["rationed"] and w["regimes"]["resources"]["start"] < w["day"]:
+        # Old stock is consumed first. Today's allocations never depend on
+        # which firms finished first or on any forecasts of today's output.
+        carry = min(remaining, total - old)
+    w.update(rawCarry42=carry, rawExpired42=remaining - carry, rawUsed42=0)
+
+
 def prepare(w, people, transfer, note):
     day = w["day"]
     adults = [p for p in people if p["age"] >= 18]
@@ -96,6 +112,8 @@ def prepare(w, people, transfer, note):
         if p.get("loan", 0):
             due = min(p["loan"], 18 if active(w, "credit") else 3)
             reserve = 12
+            if w["cfg"].get("balance43"):
+                reserve = max(reserve, w["price"] + 5)
             if protected and active(w, "credit"):
                 reserve = max(reserve, w["price"] + 5)
                 # Defer the unaffordable installment, keeping principal outstanding.
@@ -107,8 +125,16 @@ def prepare(w, people, transfer, note):
                 p["arrears"] = p.get("arrears", 0) + 1 if paid < due else 0
             else:
                 p.setdefault("arrears", 0)
-            if p["arrears"] >= 2:
-                close(w, p, note, "设备款连续两期拖欠")
+            limit = 5 if w["cfg"].get("balance43") else 2
+            if p["arrears"] >= limit:
+                close(
+                    w,
+                    p,
+                    note,
+                    f"设备款连续{limit}期拖欠"
+                    if w["cfg"].get("balance43")
+                    else "设备款连续两期拖欠",
+                )
         if not p.get("home"):
             if housing and p["cash"] < 75 and not p.get("outer"):
                 p.update(outer=True, lease=day + 13)
@@ -133,6 +159,8 @@ def prepare(w, people, transfer, note):
     )
     w["vacancies"] = 0
     w["rationed"] = active(w, "resources")
+    if w["cfg"].get("balance42"):
+        carry_materials(w)
     if w["cfg"].get("crisis29"):
         w["rawWeight"] = w["price"]
     if w["rationed"]:
@@ -146,6 +174,8 @@ def prepare(w, people, transfer, note):
         draw = min(w["reserve"], residents // 2)
         w["reserve"] -= draw
         w["materials"] = max(1, round(residents * 0.83)) + draw
+        if w["cfg"].get("balance42"):
+            w["materials"] += w["rawCarry42"]
     else:
         w["materials"] = 0
         w["reserve"] = 0
@@ -166,7 +196,22 @@ def close(w, p, note, reason):
         unfilled=0,
         credit_hold=w["day"] + 14,
     )
+    p.pop("cashLow43", None)
     note(w, p, f"{reason}，作坊清算，未收回设备款 {loss} 币", "经营")
+
+
+def retire(w, p, note):
+    """Natural end of a paid-off machine's service life without bankruptcy penalty."""
+    p.update(
+        tool=0,
+        lines=0,
+        upgraded=False,
+        arrears=0,
+        loss=0,
+        unfilled=0,
+    )
+    p.pop("cashLow43", None)
+    note(w, p, "设备已达使用年限，作坊正常结束", "经营")
 
 
 def investment(w, p, r, transfer, note):
@@ -350,7 +395,13 @@ def purchase(w, adults, transfer):
 def settle(w, p, transfer):
     if active(w, "reform"):
         income = p["profit"] + p["paid"]
-        extra = min(p["cash"], max(0, income - 15) // 5 + max(0, income - 35) // 5)
+        if w["cfg"].get("balance43"):
+            from .policy43 import income_tax
+
+            surcharge = income_tax(income, reform=True) - income_tax(income)
+        else:
+            surcharge = max(0, income - 15) // 5 + max(0, income - 35) // 5
+        extra = min(p["cash"], surcharge)
         transfer(w, p, None, extra, "累进附加税")
         p["extraTax"] = extra
         w["levies"] += extra
@@ -368,6 +419,8 @@ def settle(w, p, transfer):
             if w["cfg"].get("crisis29") and rent > 3:
                 rent = min(rent, max(3, p["cash"] - w["price"] - 2))
             living27.rent(w, p, rent)
+            if w["cfg"].get("balance43") and p.get("home") and p["cash"] >= 1:
+                transfer(w, p, None, 1, "自住房维护费")
             return
         p["rent"] = min(p["cash"], rent)
         transfer(w, p, None, p["rent"], "房租")

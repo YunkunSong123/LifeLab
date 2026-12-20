@@ -64,7 +64,7 @@ def check_message(name, text):
     )
     match = re.match(
         r"([\u3400-\u9fff]{2,3}[0-9]*)(?:[ \t]*[（(]?[#＃]([0-9]+)[）)]?)?"
-        r"(?=$|[，,：:！!\s]|你好|您好)",
+        r"(?=$|[，,。：:！!\s]|你好|您好)",
         opening,
     )
     if not match:

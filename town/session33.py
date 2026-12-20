@@ -192,9 +192,26 @@ def verify_day(w, log):
             expected = "give" if label == "朋友互助" else "buy"
             if choice31.family(pick) != expected:
                 raise ValueError("未经确认的社交支出")
-            if expected == "give" and (
-                w["people"][payer]["meet"] != peer or amount != 5
-            ):
-                raise ValueError("赠款对象或金额不符")
+            if expected == "give":
+                if w["cfg"].get("balance43"):
+                    choice = next(
+                        (
+                            e
+                            for e in w["evidence"]
+                            if e["kind"] == "choice"
+                            and e["slot"] == "social"
+                            and e["actor"] == payer
+                        ),
+                        None,
+                    )
+                    target = (
+                        choice["peers"][int(pick[4:])][0]
+                        if choice and pick.startswith("give")
+                        else None
+                    )
+                    if target != peer or amount != 5:
+                        raise ValueError("赠款对象或金额不符")
+                elif w["people"][payer]["meet"] != peer or amount != 5:
+                    raise ValueError("赠款对象或金额不符")
     if any(fees.values()):
         raise ValueError("合作出资与已接受项目不符")

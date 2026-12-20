@@ -28,9 +28,10 @@ def equipment(obs, cash):
         "首付后未发工资余额": cash - deposit,
     }
     if loan:
+        arrears = "连续5期拖欠" if obs.get("规则修订43") else "连续两期拖欠"
         payment = (
             f"分期开放时首付{deposit}币，欠{loan}币。次日起通常每天最多还3币，"
-            "信贷紧缩时最多还18币，连续两期拖欠会清算作坊。"
+            f"信贷紧缩时最多还18币，{arrears}会清算作坊。"
         )
     else:
         payment = f"全款支付{price}币，无新增设备欠款。"
@@ -44,9 +45,15 @@ def terms(field, answer, obs, option, housing_confirmed):
         price = obs["住房价"]
         proposal["行动"] = "购房"
         proposal["购房后可用现金"] = obs["现金"] - price
+        upkeep = (
+            "从今天起免租，仅每日缴1币自住房维护费，已有欠租仍需补交。"
+            if obs.get("规则修订43")
+            else "从今天起免租，已有欠租仍需补交。"
+        )
         effect = (
             f"今天先全款支付{price}币购入自住房，购房时须留60币。"
-            "从今天起免租，已有欠租仍需补交。若再购设备或发工资，余额还会减少。"
+            + upkeep
+            + "若再购设备或发工资，余额还会减少。"
         )
     elif field == "crew":
         cash = obs["现金"]

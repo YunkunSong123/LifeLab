@@ -46,6 +46,14 @@ def active_events(world):
                 result[name]["规则"] = PROTECTIONS[name]
             else:
                 result[name]["规则"] += PROTECTIONS[name]
+    if world.get("cfg", {}).get("balance42"):
+        from . import policy42
+
+        policy42.announcements(world, result)
+    if world.get("cfg", {}).get("balance43"):
+        from . import policy43
+
+        policy43.announcements(world, result)
     return result
 
 
@@ -66,6 +74,11 @@ def bulletin(world):
             events["原料断供"]["分配"] = (
                 f"开工经营户按权重分配，农业{world.get('rawWeight', world['price'])}，其他6。"
                 "雇员共用雇主配额。每份食材或每件服务耗一单位，夜班暂停。"
+            )
+        if world["cfg"].get("balance42"):
+            events["原料断供"]["其中昨日结转"] = world.get("rawCarry42", 0)
+            events["原料断供"]["分配"] += (
+                "连续配给时未用新料可结转一晚，次晨重按权重分配，先用旧料。"
             )
     return events
 

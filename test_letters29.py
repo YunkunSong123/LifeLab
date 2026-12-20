@@ -1,10 +1,18 @@
 import json
 import unittest
+from unittest.mock import patch
 
 from town import cognition17, launch28, letters29, policy
 
 
 class SocialLimitTests(unittest.TestCase):
+    def setUp(self):
+        amendment = {
+            "existing": ["210801/45/11/social", "210801/45/83/social"],
+            "recheck": "210801/45/83/social",
+        }
+        self.enterContext(patch.object(letters29, "amendment", return_value=amendment))
+
     def test_word_boundary(self):
         choices = {"friend0": "交友", "pass": "放弃"}
         view = cognition17.Presentation(

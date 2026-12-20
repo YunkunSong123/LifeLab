@@ -238,7 +238,7 @@ def issue(w, p, q, text):
     for person in w["people"]:
         name = person["name"]
         if name != q["name"] and re.match(
-            re.escape(name) + r"(?=[，,：:！!\s]|你好|您好)", greeting
+            re.escape(name) + r"(?=[，,。：:！!\s]|你好|您好)", greeting
         ):
             return "称呼与收件人不符"
         if name != p["name"] and re.search(
@@ -313,6 +313,17 @@ def deliver(w, p, q, pick, text, choice):
     q.setdefault("unread30", []).append([w["day"], label(p), title, text])
     if config.get("invite39"):
         p.setdefault("contacts39", {})[str(q["id"])] = w["day"]
+    if config.get("balance43"):
+        # Reading an inbox also updates contacts39. Only sending proves reciprocity.
+        p.setdefault("lastSent43", {})[str(q["id"])] = w["day"]
+        p_link = p["links"].get(str(q["id"]))
+        q_link = q["links"].get(str(p["id"]))
+        reciprocal = (
+            p.get("partner") == q["id"]
+            or q.get("lastSent43", {}).get(str(p["id"]), -999) >= w["day"] - 28
+        )
+        if p_link and q_link and p_link.get("friend") and q_link.get("friend") and reciprocal:
+            p_link["last"] = q_link["last"] = w["day"]
     preview = text if len(text) <= 160 else text[:160] + "…（摘要）"
     if simple or config.get("dialogue37"):
         preview = "已送达"
@@ -330,6 +341,17 @@ def deliver(w, p, q, pick, text, choice):
         }
     )
     return True
+
+
+def refer(w, sender, recipient):
+    if w.get("cfg", {}).get("balance43"):
+        # Several firms may refer the same applicant. Each counts at most once.
+        recipient.setdefault("leads43", []).append(sender["id"])
+        w["evidence"].append(
+            dict(kind="referral43", actor=sender["id"], peer=recipient["id"])
+        )
+    else:
+        recipient["ref"] = sender["id"]
 
 
 def direct(w, p, pick, text, choice):
@@ -363,7 +385,9 @@ def direct(w, p, pick, text, choice):
         return True
     receipt["结果"] = "已送达"
     if pick == "jobLead":
-        q["ref"] = p["id"]
+        refer(w, p, q)
+        if w.get("cfg", {}).get("balance43"):
+            receipt["已引荐"] = True
     elif pick.startswith("pledge"):
         w.setdefault("pledges30", []).append(
             {"actor": p["id"], "peer": q["id"], "due": w["day"] + 1, "action": pick}

@@ -52,14 +52,16 @@ def summarize(worlds):
             if entry in seen:
                 continue
             seen.add(entry)
-            stats = counts[event["action"]]
+            stats = counts.setdefault(
+                event["action"], Counter(dict.fromkeys(EVENTS, 0))
+            )
             stats[kind] += 1
             if kind in ("accepted", "declined", "deferred") and key not in replied:
                 replied.add(key)
                 stats["responded"] += 1
     for item in outstanding:
         field = {"pending": "pendingAtEnd", "accepted": "acceptedAtEnd"}[item["status"]]
-        counts[item["action"]][field] += 1
+        counts.setdefault(item["action"], Counter(dict.fromkeys(EVENTS, 0)))[field] += 1
     total = Counter(meetings=meetings)
     for stats in counts.values():
         total.update(stats)

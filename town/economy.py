@@ -56,8 +56,8 @@ def revenue_margin(w, p):
 
     sector = SECTORS[p["work"]]
     if sector == "农业":
-        local = p.get("sell_rate", 1)
         public = w.get("sell_rate", 1)
+        local = p.get("sell_rate", public if w["cfg"].get("balance42") else 1)
         return 4 * (w["price"] * (0.5 * public + 0.5 * local) - 4)
     return PRICES[sector] * w.get("fillRates", {}).get(sector, 0.6) - UNIT_COST
 

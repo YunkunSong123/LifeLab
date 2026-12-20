@@ -66,20 +66,31 @@ def action_prompt(menu, reverse=False, *, effects=EFFECTS):
         )
         facts += "\n" + heading + "\n" + "\n".join(opportunities)
     rows = []
+    books = menu.get("codes44", {})
+    codes = {title: code for code, title in books.get("action", {}).items()}
     for item in plain31.items(menu, reverse):
         title = item["行动"]
         key = names[title]
-        rows.append(action_line(menu, key, effects))
+        prefix = codes[title] + " " if codes else ""
+        rows.append(prefix + action_line(menu, key, effects))
     question = (
         "在这些行动中，哪一项符合你此刻想做的事？请读完全部选项再决定。"
         "本步只选行动，所需的对象与内容下步再决定。"
         "将一项【】内的名称原样填入 action，不含括号。\n"
         'Return JSON only: {"action":"行动名称"}'
     )
-    if menu["extras"]:
-        question += "\n允许另填以下个人字段，不变时省略。" + policy.encode(
-            menu["extras"]
+    if codes:
+        question = (
+            '单选一项。只返回一个JSON对象，格式为{"action":"编号"}。'
+            "把编号换成选中行动左侧的一个编号，不用数组。选人或项目放在下一步。"
         )
+    if menu["extras"]:
+        extras = {
+            name: [{"编号": n, "选项": v} for n, v in books[name].items()]
+            if name in books else values
+            for name, values in menu["extras"].items()
+        }
+        question += "\n允许另填以下个人字段，不变时省略。" + policy.encode(extras)
     return plain31.render(facts, "可选行动\n" + "\n".join(rows), direction, question)
 
 

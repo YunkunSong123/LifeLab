@@ -29,7 +29,12 @@ def distribute(w, adults):
     participants = [
         p for p in eligible if p["minutes"].get("工作") or p["minutes"].get("照护")
     ]
-    surplus = max(0, w["fund"] - reserve - 4 * len(adults))
+    floor = (
+        6 * sum(p["alive"] for p in w["people"])
+        if w["cfg"].get("balance43")
+        else 4 * len(adults)
+    )
+    surplus = max(0, w["fund"] - reserve - floor)
     if w["cfg"].get("equalRebate27"):
         payment = min(3 * w["price"], surplus // max(1, len(eligible)))
         for p in eligible:
@@ -90,9 +95,17 @@ def health(w, p):
 
 
 def public_orders(w, people, rng):
-    w["benefits"] = []
-    residents = [p for p in people if not p.get("away")]
+    balanced = w["cfg"].get("balance42")
+    if balanced:
+        # Earlier adult enrolments may already have used a public education unit.
+        w.setdefault("benefits", [])
+    else:
+        w["benefits"] = []
+    residents = [p for p in people if not p.get("away") and (not balanced or p["alive"])]
     rng.shuffle(residents)
+    balanced43 = w["cfg"].get("balance43")
+    transit_cap = max(2, len(residents) // 12) if balanced43 else None
+    transit_used = 0
     for sector in ("医疗", "住房", "运输", "照护", "能源", "教育"):
         queue = residents
         if sector == "医疗" and w["cfg"].get("crisis29"):
@@ -100,7 +113,12 @@ def public_orders(w, people, rng):
         for p in queue:
             if not w["services"].get(sector):
                 break
-            if w["fund"] < len(people) + industry.PRICES[sector]:
+            reserve = len(people)
+            if balanced43 and sector != "能源":
+                from . import policy43
+
+                reserve += policy43.unspent_subsidy(w)
+            if w["fund"] < reserve + industry.PRICES[sector]:
                 break
             if sector == "医疗":
                 needed = p.get("treated") != w["day"] and (
@@ -111,9 +129,26 @@ def public_orders(w, people, rng):
             elif sector == "住房":
                 needed = p.get("rentDebt") and not p.get("repairs")
             elif sector == "运输":
-                needed = (
-                    p["minutes"].get("通勤") and 0 < p["cash"] < 20 and p["age"] >= 18
-                )
+                if balanced43:
+                    if transit_used >= transit_cap:
+                        break
+                    commute = p["minutes"].get("通勤", 0)
+                    needed = (
+                        commute > 0
+                        and p["cash"] < 20
+                        and p["age"] >= 18
+                        and (
+                            commute >= 30
+                            or p.get("outer")
+                            or p["cash"] < w["price"] + 4
+                        )
+                    )
+                else:
+                    needed = (
+                        p["minutes"].get("通勤")
+                        and 0 < p["cash"] < 20
+                        and p["age"] >= 18
+                    )
             elif sector == "能源":
                 needed = (
                     w.get("procurement", 0) > w["filledOrders"] and p["energy"] <= 80
@@ -123,7 +158,7 @@ def public_orders(w, people, rng):
             else:
                 needed = p["age"] < 18 and p["minutes"].get("学习") and p["skill"] < 30
             if not needed or not industry.deliver(
-                w, sector, None, industry.PUBLIC[sector]
+                w, sector, None, industry.PUBLIC[sector], recipient=p if balanced else None
             ):
                 continue
             if sector == "医疗":
@@ -134,6 +169,7 @@ def public_orders(w, people, rng):
                 # A round-trip pass offsets one coin and restores commute fatigue.
                 p["travelPass"] = True
                 p["energy"] = min(100, p["energy"] + 3)
+                transit_used += 1
             elif sector == "能源":
                 p["energy"] += 5
                 w["filledOrders"] += 1

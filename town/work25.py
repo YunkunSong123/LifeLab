@@ -13,7 +13,7 @@ def bulletin(world):
     if world.get("minute") != 1440:
         raise ValueError("需要前一日完整结算")
     market = world["market"]
-    return {
+    previous = {
         "日": world["day"],
         "食材": {
             "供给份数": market["supply"],
@@ -28,6 +28,18 @@ def bulletin(world):
             if sector in industry.PRICES
         },
     }
+    if world["cfg"].get("balance42"):
+        previous["招聘"] = {
+            "昨日发布": sum(p.get("posted", 0) for p in world["people"]),
+            "昨日未填": world["vacancies"],
+            "说明": "今日岗位在报名后形成，昨日空缺不结转。",
+        }
+        previous["申请"] = {
+            s: row["requests42"]
+            for s, row in world["industry"].items()
+            if s in industry.PRICES
+        }
+    return previous
 
 
 def describe(action, price):
@@ -69,6 +81,11 @@ def inform(view, world, person, previous):
             "食材": previous["食材"],
             "相关服务（供应、成交含公共采购）": shown,
         }
+        if "招聘" in previous:
+            obs["昨日市场"]["招聘"] = previous["招聘"]
+            obs["昨日市场"]["居民加购申请含免费课"] = {
+                s: previous["申请"][s] for s in shown
+            }
         history = person["personal"]
         if history and history[-1][0] == previous["日"]:
             obs["昨日实际用餐次数"] = history[-1][-1]

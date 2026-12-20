@@ -12,6 +12,7 @@ def offer(world, ready, reserved):
         p
         for p in ready
         if p["tool"]
+        and not p.get("careShift42")
         and p["care"] < 6
         and p["worker"] is None
         and not p["staff"]
@@ -74,6 +75,13 @@ def offer(world, ready, reserved):
                     "成交价": 24,
                     "条件": "购房后仍有62币才付24币，产能增加，减少新招岗位，扩散后可能淘汰旧职业。",
                 }
+                if world["cfg"].get("balance42"):
+                    from . import policy42
+
+                    offers[p["id"]]["条件"] = (
+                        "购房后仍有62币才付24币，产能增加，减少新招岗位。"
+                        + policy42.technology(world)
+                    )
     if offers:
         world["firmOffers35"] = offers
 

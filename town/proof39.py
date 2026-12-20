@@ -45,7 +45,7 @@ def verify_day(w, log, prior):
         answers[i] = reply39.decisions(row)
         pick = event["pick"]
         action = pick.rstrip("0123456789")
-        if action in ("meet", "date", "friend"):
+        if action in ("meet", "date", "friend", "home", "child"):
             choices[i] = (action, event["peers"][int(pick[len(action) :])][0])
         elif pick.startswith("withdraw:"):
             choices[i] = ("withdraw", pick.split(":", 1)[1])
@@ -107,6 +107,32 @@ def verify_day(w, log, prior):
             ):
                 raise ValueError("交友缺少双方同意、见面记录或双向关系")
             del entries[key]
+        elif op == "together":
+            if (
+                act != "home"
+                or item["status"] != "accepted"
+                or not (
+                    p["partner"] == b
+                    and q["partner"] == a
+                    and p.get("together")
+                    and q.get("together")
+                )
+            ):
+                raise ValueError("同住缺少双方同意或伴侣状态不符")
+            del entries[key]
+        elif op == "expecting":
+            if (
+                act != "child"
+                or item["status"] != "accepted"
+                or not (
+                    p["partner"] == b
+                    and q["partner"] == a
+                    and p.get("expect")
+                    and p.get("expect") == q.get("expect")
+                )
+            ):
+                raise ValueError("育儿缺少双方同意或预计日期不符")
+            del entries[key]
         elif op in ("declined", "expired", "cancelled", "unscheduled"):
             if (
                 op == "cancelled"
@@ -163,7 +189,7 @@ def verify(folder, spec, *, end=None):
                 verify_day(w, server.unpack(log), prior)
             prior = w.get("invites39", [])
         report = contact39.report(db, end=last)
-    if spec["stage"].startswith("probe") and (
+    if (spec["stage"].startswith("probe") or spec["stage"] == "offline44") and (
         not report["total"]["sent"] or not report["total"]["responded"]
     ):
         raise ValueError("未实际验证邀请和回应")

@@ -60,7 +60,7 @@ def verify(folder, spec, *, end=None):
                 if plan["minutes"]:
                     activities[plan["choice"]] += 1
                     people.add(p["id"])
-    if spec["stage"].startswith("probe") and not totals["实际完成"]:
+    if (spec["stage"].startswith("probe") or spec["stage"] == "offline44") and not totals["实际完成"]:
         raise ValueError("短试未观察到自选休闲落地")
     proof["daily40"] = {
         "total": totals,

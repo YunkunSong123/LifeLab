@@ -55,6 +55,18 @@ def explain(view, w, p, slot, obs):
             obs["合作条件"] = (
                 "只在无设备自营开工时配对，平分销售扣投入的差额，付款受现金限制。"
             )
+        departure = obs["分钟"]
+        after_care = w["cfg"].get("balance42") and p.get("careShift42")
+        if after_care:
+            end = p["careShift42"]
+            departure = end + (0 if p["breakfast"] else 30)
+            obs["照护后短班"] = (
+                f"照护到{end // 60:02d}:{end % 60:02d}，"
+                + ("" if p["breakfast"] else "先留30分钟吃早餐，")
+                + f"{departure // 60:02d}:{departure % 60:02d}出发。"
+                "可选一项自营职业或不参与，最长4小时，不占用照护时间。"
+            )
+            obs["自营结算"] = "选择职业即预约班次，照常支付生产成本，自担滞销风险。"
         for option in obs["选项"]:
             pick = view.mapping[option["编号"]]
             if pick.startswith("job"):
@@ -63,14 +75,35 @@ def explain(view, w, p, slot, obs):
                     w["cfg"]["work_limit"], engine.HOURS[job // 3], 10 - p["care"]
                 )
                 hours = engine.self_employed_hours(w["cfg"], p, hours)
+                if after_care or w["cfg"].get("balance43"):
+                    from .cognition17 import time_preview
+
+                    duration = 60 * hours + (
+                        0 if after_care else 30 * (hours >= 5)
+                    )
+                    option["预览"]["基础班次不含通勤"] = time_preview(
+                        departure, duration, 1080
+                    )
                 option["按当前余额预计自营小时"] = hours
                 option["赶上晚市可用往返通勤分钟"] = (
-                    1170 - obs["分钟"] - hours * 60 - 30 * (hours >= 5)
+                    1170 - departure - hours * 60 - 30 * (hours >= 5)
                 )
                 candidate = {**p, "work": job}
                 option["按历史成交率估算每批毛利"] = round(
                     economy.revenue_margin(w, candidate), 2
                 )
+    if w["cfg"].get("balance42"):
+        from . import policy42
+
+        policy42.explain(w, p, slot, obs)
+        if slot == "work" and p.get("careShift42"):
+            obs["晚市时间"] = (
+                "19:30仅开放一次，工作或通勤未结束无法下单。可用通勤时间已扣除照护及出发前的用餐时间。"
+            )
+    if w["cfg"].get("balance43"):
+        from . import policy43
+
+        policy43.explain(w, p, slot, obs)
 
 
 def supplement(w, p, choice, detail):
@@ -81,6 +114,8 @@ def supplement(w, p, choice, detail):
                 "指定": plan["choice"] or ("不指定" if plan["declined"] else "未填写"),
                 "实际分钟": plan["minutes"],
             }
+            if "effects" in plan:
+                detail["个人活动效果"] = plan["effects"]
         if choice["slot"] == "market" and choice["extras"].get("extra") == "演出":
             detail["观看分钟"] = sum(
                 b - a for a, b, title, _, _ in p["plan"] if title == "演出"
@@ -89,6 +124,8 @@ def supplement(w, p, choice, detail):
         from . import invite39
 
         invite39.supplement(w, p, choice, detail)
+        if p.get("outing42"):
+            detail["双人活动效果"] = p["outing42"]
     if "技术未执行" in choice:
         detail["技术未执行"] = choice["技术未执行"]
         if "crew" in choice["技术未执行"]:
@@ -107,6 +144,13 @@ def supplement(w, p, choice, detail):
     a = choice["extras"]
     pick = choice["pick"]
     if choice["slot"] == "work":
+        if w["cfg"].get("balance42") and p.get("careShift42"):
+            detail["照护结束分钟"] = p["careShift42"]
+            detail["照护后自营分钟"] = detail["工作分钟"]
+        if "hours42" in p:
+            detail["自营工时选择"] = p["hours42"]
+        elif "hours" in a:
+            detail["自营工时选择"] = "未直接报名自营，工时选项不适用"
         if "asset" in a:
             detail["作坊交易"] = choice["assetResult"]
             detail["作坊交易净收支"] = sum(
@@ -146,7 +190,11 @@ def supplement(w, p, choice, detail):
         if "shift" in a and a["shift"] == "夜班" and not p["tomorrow_night"]:
             detail["未排夜班"] = "未通过晚间复核或没有复核时段"
         if "extra" in a:
-            price = industry.PRICES[industry.GOODS[a["extra"]]]
+            from . import policy42
+
+            price = policy42.service_price(w, p, a["extra"])
+            if not price and detail["加购结果"] == "成交":
+                detail["公共代付"] = industry.PRICES["教育"]
             if detail["服务支出"] != (price if detail["加购结果"] == "成交" else 0):
                 raise ValueError("服务回执金额不符")
     elif pick == "mail" and w["cfg"].get("simple38"):

@@ -223,7 +223,8 @@ def fund_food(w, guardian, child):
     if child["saved_food"] >= economy.SERVINGS_PER_UNIT:
         return
     shortfall = max(0, w["price"] - child["cash"])
-    transfer(w, guardian, child, min(guardian["cash"], shortfall), "抚养")
+    reserve = 2 if w["cfg"].get("balance43") else 0
+    transfer(w, guardian, child, min(max(0, guardian["cash"] - reserve), shortfall), "抚养")
 
 
 def money(w, people, r):
@@ -242,12 +243,23 @@ def money(w, people, r):
         if supplement and p["sick"] and p.get("sick_until", 0) >= w["day"]:
             p["support"] += supplement
         transfer(w, None, p, p["support"], "病休补助")
+    if w["cfg"].get("balance43"):
+        from .policy43 import liquidity_levy
+
+        for p in adults:
+            charge = liquidity_levy(p["cash"])
+            transfer(w, p, None, charge, "高额结余调节")
     dividend = max(0, w["fund"] - w.get("subsidy", 0)) // max(1, len(adults))
     # A common, revenue-limited transfer. Remaining revenue is distributed equally.
     guarantee = max(w["cfg"]["guarantee"], 8 if active(w, "reform") else 0)
     if guarantee:
+        if w["cfg"].get("balance43"):
+            from .policy43 import levy as calculate_levy
+        else:
+            from .policy42 import levy as calculate_levy
+
         for p in adults:
-            levy = min(max(0, p["cash"] - 100) // 5, guarantee * 2)
+            levy = calculate_levy(p["cash"], guarantee)
             transfer(w, p, None, levy, "保障筹资")
         dividend = max(0, w["fund"] - w.get("subsidy", 0)) // max(1, len(adults))
     if w["cfg"].get("civic"):
@@ -285,7 +297,21 @@ def money(w, people, r):
         )
         if p["tool"]:
             p["tool"] -= 1
-            if not p["tool"] or p["cash"] < 12 or p["loss"] >= 6:
+            if w["cfg"].get("balance43"):
+                from . import policy43
+
+                p["cashLow43"] = p.get("cashLow43", 0) + 1 if p["cash"] < 12 else 0
+                if not p["tool"]:
+                    if p.get("loan", 0):
+                        inst.close(w, p, note, "设备到期仍有未清设备款")
+                    else:
+                        inst.retire(w, p, note)
+                elif (
+                    p["cashLow43"] >= policy43.CASH_LOW_DAYS
+                    or p["loss"] >= policy43.LOSS_DAYS
+                ):
+                    inst.close(w, p, note, "现金持续不足或连续亏损")
+            elif not p["tool"] or p["cash"] < 12 or p["loss"] >= 6:
                 inst.close(w, p, note, "设备到期、现金不足或持续亏损")
     blocks = []
     children = []
@@ -383,6 +409,14 @@ def money(w, people, r):
 
 
 def self_employed_hours(cfg, p, hours):
+    if cfg.get("balance42"):
+        if p.get("careShift42"):
+            hours = min(4, hours)
+        if p["energy"] < 35 or p.get("debt", 0) >= 600 or p.get("hours42") == "缩短2小时":
+            return max(1, hours - 2)
+        if not p.get("careShift42") and p.get("hours42") == "延长2小时" and p["energy"] > 45:
+            return min(cfg["work_limit"], hours + 2, 10 - p["care"])
+        return hours
     if p["cash"] < 55 and p["energy"] > 45:
         return min(cfg["work_limit"], hours + 2, 10 - p["care"])
     if p["energy"] < 35 or p.get("debt", 0) >= 600:
@@ -541,11 +575,12 @@ def employment(w, adults, r, study=None, decisions=None):
                 - int(p.get("upgraded", False))
                 - int(w.get("rationed", False))
             )
+            reserve = max(16, w["price"] + 10) if cfg.get("balance43") else 16
             positions = max(
                 0,
                 min(
                     limit - len(p["staff"]) - reserved.get(p["id"], 0),
-                    (p["cash"] - 16) // offer,
+                    (p["cash"] - reserve) // offer,
                 ),
             )
             p["posted"] = positions
@@ -605,7 +640,7 @@ def employment(w, adults, r, study=None, decisions=None):
             return (
                 wage
                 - 0.4 * min(cfg["work_limit"], HOURS[boss["work"] // 3])
-                + 2 * (referral == boss["id"])
+                + 2 * (referral == boss["id"] or boss["id"] in p.get("leads43", ()))
             )
 
         pick = max(sampled, key=expected)
@@ -713,6 +748,10 @@ def market(w, people, adults, r, study=None, decisions=None):
         18, w["price"] + 2 * int(any(p.get("dominant") and p["tool"] for p in sellers))
     )
     supply = sum(p["stock"] for p in sellers)
+    if w["cfg"].get("balance42"):
+        from . import markets42
+
+        markets42.reserve_food_grants(w, people, price)
     if study:
         study.before_market(people, price)
     instructions = decisions.orders(w, people, price) if decisions else {}
@@ -746,7 +785,8 @@ def market(w, people, adults, r, study=None, decisions=None):
             p["food"] += 1
             own_use += 1
         else:
-            orders.extend([p] * min(demand, p["cash"] // price))
+            available_cash = p["cash"] + p.get("foodCredit42", 0)
+            orders.extend([p] * min(demand, available_cash // price))
     if w["cfg"].get("civic"):
         # Every solvent customer gets a chance at one pack before second orders.
         rounds = [[], [], []]
@@ -757,6 +797,11 @@ def market(w, people, adults, r, study=None, decisions=None):
             counters[buyer["id"]] = n + 1
         for group in rounds:
             r.shuffle(group)
+        if w["cfg"].get("balance42") and w.get("rationed"):
+            # The queue pops from the end. Preserve the lottery within each tier.
+            rounds[0].sort(
+                key=lambda p: (not p.get("pantry"), not p.get("pantry") and not p["meals"])
+            )
         orders = [p for group in reversed(rounds) for p in group]
     else:
         r.shuffle(orders)
@@ -764,6 +809,7 @@ def market(w, people, adults, r, study=None, decisions=None):
     demand = len(orders) + own_use
     # Buyers can return to one actual recent supplier. Open offers rotate fairly.
     traded = repeat = 0
+    cash_sales = {}
     available = {p["id"]: p for p in sellers if p["stock"]}
     queue = list(available)
     while orders and available:
@@ -792,8 +838,11 @@ def market(w, people, adults, r, study=None, decisions=None):
         if seller is buyer:
             own_use += 1
         else:
+            if buyer.get("foodCredit42"):
+                transfer(w, None, buyer, buyer["foodCredit42"], "晚市首份补差")
             transfer(w, buyer, seller, price, "商品交易")
             seller["sales"] += price
+            cash_sales[seller["id"]] = cash_sales.get(seller["id"], 0) + 1
             if w["cfg"].get("civic"):
                 from .society import remember_trade
 
@@ -805,7 +854,8 @@ def market(w, people, adults, r, study=None, decisions=None):
         if not seller["stock"]:
             del available[seller["id"]]
     if supply:
-        w["sell_rate"] = 0.8 * w.get("sell_rate", 1) + 0.2 * (traded + own_use) / supply
+        sales = traded if w["cfg"].get("balance42") else traded + own_use
+        w["sell_rate"] = 0.8 * w.get("sell_rate", 1) + 0.2 * sales / supply
     w["price"] = clip(w["price"] + (demand > supply) - (supply > demand * 1.15), 6, 15)
     waste = 0
     discarded = []
@@ -815,9 +865,10 @@ def market(w, people, adults, r, study=None, decisions=None):
     for p in adults:
         initial = opening_stock[p["id"]]
         if initial:
-            p["sell_rate"] = (
-                0.8 * p.get("sell_rate", 1) + 0.2 * (initial - p["stock"]) / initial
-            )
+            sold = initial - p["stock"]
+            if w["cfg"].get("balance42"):
+                sold = cash_sales.get(p["id"], 0)
+            p["sell_rate"] = 0.8 * p.get("sell_rate", 1) + 0.2 * sold / initial
         saved = min(4, p["stock"] // 2)
         if bank or w["cfg"].get("recover_food"):
             discarded.extend([p] * (p["stock"] - saved))
@@ -904,7 +955,12 @@ def close_books(w, adults):
                 p["profit"] if previous is None else 0.8 * previous + 0.2 * p["profit"]
             )
         p["loss"] = p["loss"] + 1 if p["profit"] < 0 else 0
-        tax = round(max(0, p["profit"] + p["paid"]) * w["cfg"]["tax"] / 100)
+        if w["cfg"].get("balance43"):
+            from . import policy43
+
+            tax = policy43.income_tax(p["profit"] + p["paid"])
+        else:
+            tax = round(max(0, p["profit"] + p["paid"]) * w["cfg"]["tax"] / 100)
         transfer(w, p, None, min(p["cash"], tax), "税费")
         inst.settle(w, p, transfer)
         if p["missed_meals"] and p["cash"] < w["market"]["price"]:
@@ -1069,12 +1125,28 @@ def social(w, people, r):
                 note(w, q, f"与{p['name']}确认伴侣关系", "家庭", p, False)
 
 
-def fade(people, day):
+def fade(people, day, w=None):
+    balanced43 = bool(w and w["cfg"].get("balance43"))
+    limit = 90 if balanced43 else 56
     for p in people:
-        for rel in p["links"].values():
+        partner = p.get("partner")
+        for peer_id, rel in p["links"].items():
+            if balanced43 and partner is not None and str(partner) == peer_id:
+                continue
             gap = day - rel["last"]
-            if gap >= 56:
+            if gap >= limit:
+                was_friend = rel.get("friend")
                 rel["friend"] = False
+                if balanced43 and was_friend:
+                    other = w["people"][int(peer_id)]
+                    if other["alive"]:
+                        entry = [
+                            day,
+                            f"{other['name']}#{other['id']}",
+                            "友谊",
+                            "久未联系已淡出",
+                        ]
+                        p["notices39"] = (p.get("notices39", []) + [entry])[-8:]
             if gap and not gap % 28:
                 rel["l"] = round(50 + (rel["l"] - 50) * 0.95, 2)
                 rel["f"] *= 0.9
@@ -1543,7 +1615,7 @@ def advance(w, until=1440, *, study=None, decisions=None):
                 raise ValueError("错峰班次没有完成原定工时")
         p["balance_day"] = p["cash"] - p["start"]
     structure.contacts(w, people)
-    fade(people, day)
+    fade(people, day, w)
     for p in people:
         if w["cfg"].get("nutrition_health"):
             resilience.settle_health(p)

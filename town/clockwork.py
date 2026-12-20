@@ -99,7 +99,12 @@ def finish(w, p, t, r):
         if not p.pop("show40", False) or t != 1260 or p["plan"][-1][0] != 1200:
             raise ValueError("演出未购票或观看时段不符")
         p["impulse"] += 8
-    if cat == "学习":
+    settled = False
+    if w["cfg"].get("balance42") and cat in FREE and p["age"] >= 18:
+        from . import leisure42
+
+        settled = leisure42.finish(w, p, t)
+    if cat == "学习" and not settled:
         gain = {"技能课": 0.2, "在校学习": 0.005}.get(title, 0.02)
         if w["cfg"].get("child_growth") and p["age"] < 18:
             gain = resilience.learning_gain(p, title, t - p["plan"][-1][0], gain)
@@ -119,10 +124,18 @@ def finish(w, p, t, r):
     if p["queue"]:
         if cat == "照护" and p.get("late_shift"):
             choose(p, t, p["job"], "照护结束，错峰履行原合同", "就业")
+        if (
+            cat == "照护"
+            and w["cfg"].get("balance42")
+            and p.get("careShift42") == t
+            and p["queue"][0][1] == "早餐"
+        ):
+            p.update(breakfast=True, last_meal=t)
+            choose(p, t, "早餐", "照护结束，出发前先安排用餐")
         start(p, t, *p["queue"].pop(0))
 
 
-def physiology(p, t):
+def physiology(p, t, *, balance42=False):
     # Integrate only elapsed time, including 5-minute segments within a quarter.
     cursor = p["accounted"]
     if cursor == t:
@@ -155,6 +168,13 @@ def physiology(p, t):
             rate *= 0.6 + 0.4 * p["capacity26"]
         if asleep and not p.get("away"):
             rate = (rate + bool(p.get("repairs"))) * p.get("sleepQuality", 1)
+        if balance42 and not asleep and p["age"] >= 18:
+            from . import leisure42
+
+            # Chosen personal and paired blocks always start on a half-hour.
+            if k == cat and k in FREE:
+                rate = leisure42.energy_rate(p, rate)
+            rate -= leisure42.mental_fatigue(p["drive"])
         if not asleep:
             rate -= p["extra_fatigue"]
         p["energy"] = sim.clip(p["energy"] + n * rate / 60)
@@ -203,7 +223,19 @@ def workday(w, ready, t, r, study=None, decisions=None):
         stages.extend(
             [(duration, p["job"], "工作", site), (travel, "通勤返程", "通勤", 4)]
         )
-        if p.get("late_shift"):
+        if w["cfg"].get("balance42") and p.get("careShift42"):
+            if not p["breakfast"]:
+                stages.insert(0, (30, "早餐", "用餐", 4))
+            if (
+                p["busy"] != p["careShift42"]
+                or p["queue"]
+                or hours > 4
+                or p["busy"] + sum(part[0] for part in stages) > DAY
+            ):
+                raise ValueError("照护后自营班次时间冲突")
+            choose(p, t, p["job"], f"预约照护结束后自营 {hours} 小时", "就业")
+            p["queue"] = stages
+        elif p.get("late_shift"):
             if p["queue"] or p["busy"] + sum(part[0] for part in stages) > DAY:
                 raise ValueError("错峰班次时间冲突")
             p["reasoning"].append("照护结束后按原合同错峰出发")
@@ -382,6 +414,7 @@ def midnight_sleep(p):
 def run(w, people, adults, until, *, study=None, decisions=None, booked_nights=()):
     day = w["day"]
     cfg = w["cfg"]
+    balance42 = cfg.get("balance42", False)
 
     def stream(label):
         return random.Random(f"{w['seed']}-{day}-{label}")
@@ -389,8 +422,18 @@ def run(w, people, adults, until, *, study=None, decisions=None, booked_nights=(
     r = stream("schedule")
     production = stream("production")
     w["minute"] = until
-    w.pop("market", None)
+    previous = w.pop("market", None)
+    if cfg.get("balance43"):
+        # Work choices precede today's market. Keep only the last closed auction.
+        w["previousFood43"] = (
+            {key: previous[key] for key in ("supply", "demand")} if previous else None
+        )
     for p in people:
+        if balance42:
+            p.pop("careShift42", None)
+            p.pop("autoStudy42", None)
+            p.pop("outing42", None)
+            p.pop("leisureEnergy42", None)
         p.update(
             plan=[],
             extra_fatigue=int(p["sick"]) + p.get("health_load", 0),
@@ -447,7 +490,7 @@ def run(w, people, adults, until, *, study=None, decisions=None, booked_nights=(
         if t not in due:
             continue
         for p in people:
-            physiology(p, t)
+            physiology(p, t, balance42=balance42)
             if p["busy"] == t:
                 finish(w, p, t, production)
         if t == DAY:
@@ -470,11 +513,32 @@ def run(w, people, adults, until, *, study=None, decisions=None, booked_nights=(
         if t == 540:
             ready = []
             shifts = schedule.promised_hours(w) if cfg.get("flex_start") else {}
+            committed = set()
+            if balance42 and decisions:
+                for worker in adults:
+                    contract = worker.get("contract")
+                    if contract and contract[1] >= day:
+                        committed.update((worker["id"], contract[0]))
             for p in structure.morning(w, adults, t, choose, start, sim.JOBS):
                 if p["night"]:
                     continue
                 if schedule.can_delay(p, shifts.get(p["id"])):
                     p["late_shift"] = shifts[p["id"]]
+                    ready.append(p)
+                elif (
+                    balance42
+                    and decisions
+                    and p["id"] not in committed
+                    and p.get("excused") != day
+                    and 0 < p["care"] <= 4
+                    and p["busy"] > t
+                    and not p["queue"]
+                    and p["plan"][-1][2] == "照护孩子"
+                    and p["cash"] >= economy.UNIT_COST
+                ):
+                    # Reserve a voluntary solo shift without interrupting child care.
+                    p["careShift42"] = p["busy"]
+                    p["offers"] += 1
                     ready.append(p)
                 elif opening(p, t, "开工与招聘"):
                     ready.append(p)
@@ -483,6 +547,9 @@ def run(w, people, adults, until, *, study=None, decisions=None, booked_nights=(
                         p["contract"] = None
                     p["job"] = "照护中" if p["care"] else "未出勤"
             workday(w, ready, t, stream("employment"), study, decisions)
+            if cfg.get("balance43"):
+                for person in w["people"]:
+                    person.pop("leads43", None)
             for p in people:
                 if p["age"] < 18 and p["busy"] == t:
                     school = p["age"] >= 6 and not p["sick"]
@@ -578,6 +645,9 @@ def run(w, people, adults, until, *, study=None, decisions=None, booked_nights=(
                 baby["plan"] = [[t, DAY, "新生儿照护", 4, "照护"]]
                 baby["minutes"] = {"照护": until - t}
             for p in couples:
+                if cfg.get("balance43") and p["partner"] is not None:
+                    partner = w["people"][p["partner"]]
+                    sim.link(p, partner)["last"] = day
                 choose(p, t, "家庭交流", "和伴侣商量生活安排", "家庭")
                 start(p, t, 30, "家庭交流", "社交")
         for p in people:

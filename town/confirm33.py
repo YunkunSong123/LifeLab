@@ -36,9 +36,12 @@ def missed_fields(row):
     return fields
 
 
-def fields(slot, answer):
+def fields(slot, answer, *, revised=False):
     if slot == "social":
-        return ["social"] if choice31.family(answer["pick"]) in SOCIAL else []
+        family = choice31.family(answer["pick"])
+        if family in SOCIAL or (revised and family in ("refer", "jobLead")):
+            return ["social"]
+        return []
     if slot == "work":
         pending = []
         if answer.get("housing") == "购房":
@@ -73,6 +76,8 @@ def terms(field, answer, obs, option, housing_confirmed=False):
     pick = answer["pick"]
     family = choice31.family(pick)
     action = (choice31.DIRECT | choice31.GROUPS | choice31.SINGLE)[family]
+    if obs.get("规则修订43"):
+        action = choice31.IMMEDIATE43.get(family, action)
     day = obs["日"]
     if family in ("pledgeMeal", "pledgeCash"):
         quantity = "餐柜中的1餐" if family == "pledgeMeal" else "5币"
@@ -81,7 +86,13 @@ def terms(field, answer, obs, option, housing_confirmed=False):
     elif family in social30.PROJECTS:
         effect = f"发出{social30.PROJECTS[family]}合作邀请。对方在第{day + 1}至{day + 3}日内接受且双方符合条件时，各自动付1币，不再单独询问。未售不退，售出各得2币。"
     elif family == "give":
-        effect = "双方互选并见面且余额足够时，当场给对方5币。附信无需互选即可送出。"
+        effect = (
+            "确认后当场向对方赠送5币，无需同时见面。余额不足或对方离镇则不转账。"
+            if obs.get("规则修订43")
+            else "双方互选并见面且余额足够时，当场给对方5币。附信无需互选即可送出。"
+        )
+    elif family in ("refer", "jobLead") and obs.get("规则修订43"):
+        effect = "确认后立即向对方提供本人的用工消息，无需见面或付款。明日求职时可参考，不保证录用。"
     elif family == "accept":
         effect = "接受指定邀请。条件满足时双方各付1币，未售不退，售出各得2币。"
     elif family == "buy":
@@ -177,10 +188,10 @@ def authorize(
 ):
     """Confirm each financial side effect independently, before any mutation."""
     decoded = json.loads(view.decode(draft))
-    required = fields(slot, decoded)
+    obs = json.loads(view.messages[1]["content"])
+    required = fields(slot, decoded, revised=obs.get("规则修订43"))
     if not required:
         return draft, None
-    obs = json.loads(view.messages[1]["content"])
     allowed = obs["可选顶层字段及合法值"]
     policy.validate(
         view.decode(draft),

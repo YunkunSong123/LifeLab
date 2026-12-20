@@ -8,6 +8,7 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
+from offline_fixtures import social_spec
 from social_fixture import social_case
 from town import (
     admit21,
@@ -126,7 +127,7 @@ class SplitDecisions(unittest.TestCase):
             return result
 
         plan = admit21.plan21()
-        spec, limit = launch30.check(plan, archived=True)
+        spec, limit = social_spec(plan)
         self.assertAlmostEqual(limit + sum(spec["previousSpend"].values()), 800)
         with (
             tempfile.TemporaryDirectory() as folder,

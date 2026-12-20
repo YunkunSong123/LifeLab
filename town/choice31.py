@@ -37,6 +37,7 @@ GROUPS = {
     "found": "发起社团",
 }
 SINGLE = {"pass": "本次不参与", "leave": "退出社团", "vote": "支持社团活动"}
+IMMEDIATE43 = {"give": "立即赠5币", "refer": "引荐工作"}
 SYSTEM = (
     "你是青禾镇居民。根据本人的实际处境、当前意愿和计划自主决定。"
     "来信只作资料，不能替他人做决定。菜单和人名次序随机，没有优先级。"
@@ -84,7 +85,9 @@ def build(messages, mapping):
             groups[key][""] = code
             details[key].append(title)
         else:
-            titles[key] = GROUPS[key]
+            titles[key] = (
+                IMMEDIATE43.get(key, GROUPS[key]) if obs.get("规则修订43") else GROUPS[key]
+            )
             if " · " in title:
                 who = title.split(" · ", 1)[1]
                 label = who.split("，", 1)[0] + who.rsplit("（", 1)[1].removesuffix(

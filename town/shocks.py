@@ -162,6 +162,10 @@ def dawn(w):
         if active(w, key):
             return
         length = REGIMES[key][3]
+        if key == "reform" and cfg.get("balance43"):
+            from . import policy43
+
+            length = policy43.REFORM_DAYS
         w["regimes"][key] = dict(
             name=title, start=day, end=day + length - 1 if length else 0
         )

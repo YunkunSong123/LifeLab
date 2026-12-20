@@ -74,6 +74,12 @@ def market(person, choice):
         "食材支出": paid,
     }
     item = choice["extras"].get("extra")
+    if person.get("foodCredit42"):
+        grant = sum(
+            amount for label, amount in person["balance"] if label == "晚市首份补差"
+        )
+        data["食材财政补差"] = grant
+        data["食材个人净支出"] = paid - grant
     if item:
         result = person.get("pendingServiceReceipt")
         if not result:
@@ -202,6 +208,11 @@ def close_day(world, session):
                 "睡眠分钟": person["minutes"].get("睡眠", 0),
                 "缺餐数": person["missed_meals"],
             }
+            if world["cfg"].get("balance42"):
+                rest = person["dailyRest"]
+                rest["用餐时无余粮的尝试次数"] = rest.pop("缺餐数")
+                rest["实吃餐数"] = person["meals"]
+                rest["距每日两餐还差"] = max(0, 2 - person["meals"])
             if person["missed"]:
                 person["dailyRest"]["时段冲突"] = [
                     f"{t // 60:02d}:{t % 60:02d} {slot}时在{activity}"

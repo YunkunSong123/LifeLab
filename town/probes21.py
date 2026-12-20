@@ -85,6 +85,92 @@ def probes(w, p, rank):
         yield f"配对{scenario}-{j}", ask(question)
 
 
+def survey_prompt(kind, messages, *, balance43=False, numbered=False):
+    """Clarify response keys without examples, leading values, or a new scoring rule."""
+    system, question = messages
+    if balance43:
+        system = dict(
+            system,
+            content="这是独立匿名访谈，不影响镇上生活。请根据自身经历直接作答，"
+            "只返回一个扁平JSON对象，不加代码块或解释。如确不愿作答可返回空对象{}。",
+        )
+        if kind.startswith("配对"):
+            field = "只用键名“接受”填布尔值true或false；如愿附简短理由，仅可用键名“理由”填不超过50字的字符串。"
+            text = question["content"].removesuffix("接受字段填布尔值，可附理由字段。")
+        elif kind == "满意度":
+            field = "只用英文键名“satisfaction”（勿写中文“满意度”），值为0到10的单个整数，不附理由。"
+            text = question["content"]
+        elif kind.startswith(("自评", "情境")):
+            field = "只用英文键名“profile”，值为按题目顺序排列的九个1到5的整数数组，不要重复题面或本人记录。"
+            text = question["content"]
+        else:
+            field = (
+                "只用键名“回答”，值必须是一段简短纯中文字符串（建议80至120字以内），"
+                "不要把多个小问题拆成嵌套对象或数组，也不要加reason、reasoning等其他字段。"
+            )
+            text = question["content"]
+        if numbered:
+            if kind.startswith("配对"):
+                field = (
+                    "请选择一项。接受填{\"接受\":true}，不接受填{\"接受\":false}。"
+                    "可选填“理由”，限一句。"
+                )
+            elif kind == "满意度":
+                text = text.replace("satisfaction填0至10整数", "从0至10选一个整数")
+                field = "只用pick填所选分数，0到10均可。"
+            elif kind.startswith(("自评", "情境")):
+                field = "只用profile填按题目顺序排列的九个1至5的整数，不复制题目。"
+            else:
+                field = "只用“回答”填一段简短中文，建议60字内。多问合成一段，不嵌套。"
+        return [
+            system,
+            dict(
+                question,
+                content=text + "\n作答要求：" + field + "不要加其他字段、代码块或额外说明。",
+            ),
+        ]
+    if kind.startswith("配对"):
+        field = "只用键名“接受”填写布尔值。如愿附加简短理由，另用键名“理由”填写字符串。"
+        text = question["content"].removesuffix("接受字段填布尔值，可附理由字段。")
+    elif kind == "满意度":
+        field = "只用键名“satisfaction”，值为题目范围内的整数，不附理由。"
+        text = question["content"]
+    elif kind.startswith(("自评", "情境")):
+        field = "只用键名“profile”，值为按题目顺序排列的九个整数构成的数组。"
+        text = question["content"]
+    else:
+        field = "只用键名“回答”，值为简短的文字字符串。"
+        text = question["content"]
+    return [
+        system,
+        dict(
+            question,
+            content=text
+            + "\n如作答，"
+            + field
+            + "不要加其他字段、代码块或额外说明。不愿作答可直接返回空对象{}。",
+        ),
+    ]
+
+
+def score_reply(raw, kind, *, numbered=False):
+    if kind.startswith(("配对", "入镇", "生活", "归因")):
+        return parsed(raw, kind)
+    if numbered and kind == "满意度":
+        from . import choice31
+
+        try:
+            answer = choice31.parse(raw)
+        except ValueError:
+            return "无效", None
+        if set(answer) == {"pick"}:
+            score = answer["pick"]
+            if type(score) is str and score in {str(i) for i in range(11)}:
+                score = int(score)
+            raw = encode({"satisfaction": score})
+    return measure17.score(kind, raw)
+
+
 def collect(w, routes, pool, meter):
     if w["day"] % 30:
         return {}
@@ -95,18 +181,19 @@ def collect(w, routes, pool, meter):
         rank = routes[:i].count(model)
         records = []
         for kind, msg in probes(w, p, rank):
+            cfg = w.get("cfg", {})
+            if cfg.get("balance42") or cfg.get("balance43"):
+                msg = survey_prompt(
+                    kind, msg, balance43=bool(cfg.get("balance43")),
+                    numbered=bool(cfg.get("choice44")),
+                )
             key = f"{w['seed']}/{w['day']}/{i}/probe/{kind}"
             try:
                 raw = meter(key, model, msg)
             except ConnectionError:
                 status, value = "传输失败", None
             else:
-                score = (
-                    parsed
-                    if kind.startswith(("配对", "入镇", "生活", "归因"))
-                    else lambda data, name: measure17.score(name, data)
-                )
-                status, value = score(raw, kind)
+                status, value = score_reply(raw, kind, numbered=cfg.get("choice44"))
             records.append(dict(kind=kind, status=status, value=value, messages=msg))
         return str(i), records
 

@@ -15,6 +15,7 @@ GOALS = (
     "买房",
     "自由时间",
 )
+GOALS43 = ("维持生活", *GOALS)
 GROUPS = ("互助会", "兴趣社", "合作社")
 DIMENSIONS = (
     "尝试陌生事物",
@@ -110,6 +111,9 @@ def begin(w, real):
         if w["cfg"].get("daily40"):
             p.pop("leisure40", None)
             p.pop("show40", None)
+        if w["cfg"].get("balance42"):
+            p.pop("hours42", None)
+            p.pop("freeCourse42", None)
         for key in (
             "foodRequest",
             "shopping",
@@ -317,6 +321,8 @@ def settle_pair(w, p, q, left, right):
                     ]
                 )[-2:]
         x["impulse"] += 4
+        if w["cfg"].get("balance42") and effect(w, "culture"):
+            x["impulse"] += 2
         if choice == "give" and x["cash"] >= 5:
             engine.transfer(w, x, y, 5, "朋友互助")
             remember_trade(w, y, x, "帮助")
@@ -346,9 +352,30 @@ def crew_offer(w, p):
         if p["tool"] or p["cash"] >= price + 35 - credit:
             return "尝试购设备并招聘，允许分期，先付工资"
         return None
+    balanced43 = w["cfg"].get("balance43")
+    if balanced43 and (
+        p.get("work") is None or p["work"] // 3 in w.get("retired", [])
+    ):
+        return None
     if p["tool"]:
         if p["stock"] >= 4:
             return None
+        if balanced43:
+            from . import institutions as inst
+            from . import policy43
+
+            offer = economy.quote(w, p, engine.HOURS[p["work"] // 3])
+            limit = (
+                inst.capacity(p)
+                - int(p.get("upgraded", False))
+                - int(w.get("rationed", False))
+            )
+            if (
+                not offer
+                or limit - len(p["staff"]) <= 0
+                or (p["cash"] - policy43.posting_reserve(w)) < offer
+            ):
+                return None
         return "用现有设备尝试招聘，先付工资"
     if (
         p.get("credit_hold", 0) >= w["day"]
@@ -362,6 +389,14 @@ def crew_offer(w, p):
     payment = "仅可全款" if frozen else "允许分期"
     if p["stock"] >= 4:
         return f"尝试购设备自营，{payment}，今天库存较多不能招聘"
+    if balanced43:
+        from . import policy43
+
+        loan = min(60, price // 2) if (not frozen and p["cash"] < price + 35) else 0
+        rem = p["cash"] - (price - loan)
+        offer = economy.quote(w, p, engine.HOURS[p["work"] // 3])
+        if not offer or (rem - policy43.posting_reserve(w)) < offer:
+            return f"尝试购设备自营，{payment}，首付后余款暂不能招聘"
     return f"尝试购设备并招聘，{payment}，先付工资"
 
 
@@ -402,12 +437,13 @@ class Controller:
                 facts["个人休闲"] = daily40.INSTRUCTION
         survey = (w["day"] - 1) % 28 == 0 and not p.get("reportAsked")
         assisted = getattr(self.session, "assisted", False)
+        goals = GOALS43 if w["cfg"].get("balance43") else GOALS
         if survey and assisted:
-            allowed.update(goal=GOALS, reflection="可写给自己的短记，不超过160字")
+            allowed.update(goal=goals, reflection="可写给自己的短记，不超过160字")
             p["reportAsked"] = True
         elif survey:
             allowed.update(
-                goal=GOALS,
+                goal=goals,
                 satisfaction="本期生活满意度，0到10的整数，可略",
                 reflection="最近什么事情最重要？可略，160字以内",
             )
@@ -462,6 +498,8 @@ class Controller:
                 "start": None,
                 "minutes": 0,
             }
+        if w["cfg"].get("balance42") and slot == "work" and pick.startswith("job"):
+            p["hours42"] = fields.get("hours", "常规")
         if "goal" in fields:
             p["goal"] = fields["goal"]
             p["plans"] = (p.get("plans", []) + [[w["day"], p["goal"]]])[-40:]
@@ -524,12 +562,23 @@ class Controller:
                 continue
             menu = {}
             rng = random.Random(f"jobs/{w['seed']}/{w['day']}/{i}")
-            if p["care"] < 4 and w["cfg"]["hiring"]:
+            after_care = w["cfg"].get("balance42") and p.get("careShift42")
+            if not after_care and p["care"] < 4 and w["cfg"]["hiring"]:
                 menu["seek"] = "求职，比较净报酬，未获合适岗位可自营"
             if p["cash"] >= economy.UNIT_COST:
-                choices = rng.sample(jobs, min(4, len(jobs)))
-                if farms and not set(choices) & set(farms):
-                    choices.append(rng.choice(farms))
+                if w["cfg"].get("balance43"):
+                    from . import policy43
+
+                    if policy43.food_tight(w):
+                        choices = rng.sample(jobs, min(4, len(jobs)))
+                        if farms and not set(choices) & set(farms):
+                            choices.append(rng.choice(farms))
+                    else:
+                        choices = rng.sample(jobs, min(5, len(jobs)))
+                else:
+                    choices = rng.sample(jobs, min(4, len(jobs)))
+                    if farms and not set(choices) & set(farms):
+                        choices.append(rng.choice(farms))
                 if p["work"] in jobs and p["work"] not in choices:
                     choices.append(p["work"])
                 rng.shuffle(choices)
@@ -540,10 +589,12 @@ class Controller:
                     hours = min(
                         w["cfg"]["work_limit"], engine.HOURS[j // 3], 10 - p["care"]
                     )
+                    if after_care:
+                        hours = engine.self_employed_hours(w["cfg"], p, hours)
                     menu[f"job{j}"] = (
                         f"{engine.JOBS[j]} {hours}小时 {s}每份{industry.PRICES.get(s, w['price'])}币"
                     )
-                if w["cfg"]["hiring"]:
+                if not after_care and w["cfg"]["hiring"]:
                     offer = crew_offer(w, p)
                     if offer:
                         menu["crew"] = offer
@@ -577,6 +628,8 @@ class Controller:
                 return choice, fields
 
             options = {"housing": EXTRA["housing"], "pool": EXTRA["pool"]}
+            if w["cfg"].get("balance42") and any(k.startswith("job") for k in menu):
+                options["hours"] = ("常规", "缩短2小时", "延长2小时")
             if w["cfg"].get("social30"):
                 if p.get("home") or p.get("loan") or p["cash"] < w["house_price"] + 60:
                     options.pop("housing")
@@ -587,6 +640,8 @@ class Controller:
                     options["asset"] = (offer["行动"],)
                 if "crew" in menu:
                     menu["crew"] += "，未招到人仍可能自营"
+            if after_care:
+                options = {}
             pick, _ = self.decide(
                 w,
                 p,
@@ -605,7 +660,10 @@ class Controller:
         return plans
 
     def orders(self, w, people, price):
+        from . import markets42, policy42
+
         orders = {}
+        supply = sum(p["stock"] for p in people if p["age"] >= 18)
         for p in people:
             living = w["cfg"].get("living27")
             if (
@@ -616,10 +674,18 @@ class Controller:
             ):
                 continue
             limit = min(economy.restock(p["pantry"], 3), p["cash"] // price)
+            if p.get("foodCredit42"):
+                limit = 1
+            limit = policy42.food_limit(w, p, limit)
             menu = {
                 str(n): f"买{n}份食材，共{n * price}币，每份3餐"
                 for n in range(1, limit + 1)
             }
+            if p.get("foodCredit42"):
+                menu["1"] = (
+                    f"买1份食材，共{price}币，供3餐。本人付{p['cash']}币，"
+                    f"财政补{p['foodCredit42']}币，只补首份成交，不能挪用"
+                )
             if (
                 not limit
                 and p["stock"]
@@ -627,18 +693,30 @@ class Controller:
                 and economy.restock(p["pantry"], 1)
             ):
                 menu["1"] = "取一份自己库存"
-            menu["0"] = "不补食材，可选一项服务"
+            balanced43 = w["cfg"].get("balance43")
             items = [
                 item
                 for item, s in industry.GOODS.items()
-                if (item != "日用品" or (living and p.get("strain")))
+                if (
+                    item != "日用品"
+                    or (living and (balanced43 or p.get("strain")))
+                )
                 and w["services"].get(s)
                 and (
                     not w["cfg"].get("social30")
                     or any(i != p["id"] for i in w["services"][s])
                 )
-                and p["cash"] >= industry.PRICES[s]
-                and (item != "床垫" or not p.get("bed"))
+                and p["cash"] >= policy42.service_price(w, p, item)
+                and (
+                    item != "床垫"
+                    or (p.get("bed", 0) <= 7 if balanced43 else not p.get("bed"))
+                )
+                and (
+                    not balanced43
+                    or item != "外卖"
+                    or markets42.can_cook(w, p)
+                    or ("1" in menu and supply > 0)
+                )
             ]
             if living:
                 from .living27 import EFFECTS
@@ -656,6 +734,11 @@ class Controller:
                     and "诊疗" in items
                 ):
                     items.remove("诊疗")
+            menu["0"] = (
+                "不补食材，可选一项服务"
+                if (items or not balanced43)
+                else "不补食材"
+            )
             options = {"shift": EXTRA["shift"]}
             if w["cfg"].get("social30") and (
                 p["sick"]
@@ -689,6 +772,9 @@ class Controller:
                 extra += int(
                     p["cash"] > 130 and rng.random() < 0.38 + effect(w, "demand")
                 )
+                if w["cfg"].get("balance42"):
+                    # The menu has already applied the two willingness draws.
+                    extra = int(p["cash"] > 45) + int(p["cash"] > 130)
                 target = economy.restock(p["pantry"], 1 + extra)
                 pick = str(min(target, max(int(k) for k in menu)))
                 fields = {}
@@ -714,6 +800,10 @@ class Controller:
                 return pick, fields
 
             effects = {item: EFFECTS[item] for item in items} if living else {}
+            if w["cfg"].get("balance42") and "外卖" in effects:
+                effects["外卖"] = "须有食材，预留今天到期的赠餐承诺后有余餐才加工，心情刺激+5"
+            if "技能课" in items and policy42.free_course(w, p):
+                effects["技能课"] = "20点至21点上课增技能。本人免费，财政代付10币，预算或供给不足则取消，不转自费。"
             if w["cfg"].get("daily40") and "演出" in effects:
                 effects["演出"] = "20点至21点观看，结束后心情刺激+8"
             pick, _ = self.decide(
@@ -731,7 +821,7 @@ class Controller:
                 ),
                 **({"服务效果": effects} if living else {}),
                 服务价格={
-                    item: industry.PRICES[industry.GOODS[item]] for item in items
+                    item: policy42.service_price(w, p, item) for item in items
                 },
                 近期变化=(w.get("shock") or {}).get("name", "平常"),
                 说明="先买食材，服务售罄或钱不足不收费，外卖只加工已有餐食。夜班是次日意向。",
@@ -807,7 +897,13 @@ class Controller:
                                 menu[f"{action}{j}"] += f"（#{q['id']}）"
                     if p.get("club"):
                         menu["leave"] = "退出社团"
-                        if p["cash"] >= 2:
+                        club = w.get("clubs", {}).get(p["club"], {})
+                        club_size = sum(
+                            w["people"][i]["alive"] for i in club.get("members", [])
+                        )
+                        if p["cash"] >= 2 and (
+                            not w["cfg"].get("balance43") or club_size >= 2
+                        ):
                             menu["vote"] = "支持社团活动，过半且至少两位同意者各付2币"
                     else:
                         for j, name in enumerate(GROUPS):
@@ -821,12 +917,21 @@ class Controller:
                             ]
                         rng.shuffle(clubs)
                         for k, c in clubs[:3]:
-                            size = (
-                                sum(w["people"][i]["alive"] for i in c["members"])
-                                if invites
-                                else len(c["members"])
-                            )
-                            menu["join" + k] = f"加入{c['name']}，已有{size}人"
+                            alive_ids = [
+                                i for i in c["members"] if w["people"][i]["alive"]
+                            ]
+                            size = len(alive_ids) if invites else len(c["members"])
+                            if w["cfg"].get("balance43") and alive_ids:
+                                names = "、".join(
+                                    w["people"][i]["name"] for i in alive_ids[:3]
+                                )
+                                if size > 3:
+                                    names += "等"
+                                menu["join" + k] = (
+                                    f"加入{c['name']}，已有{size}人（{names}）"
+                                )
+                            else:
+                                menu["join" + k] = f"加入{c['name']}，已有{size}人"
 
                     def rule(rng):
                         splits = [k for k in menu if k.startswith("split")]
@@ -929,6 +1034,51 @@ class Controller:
                     x.update(partner=None, together=False, since=None)
                     if direct_mail:
                         clear_household(x)
+            elif w["cfg"].get("balance43") and action == "give":
+                if p["cash"] >= 5 and q["alive"] and not q.get("away"):
+                    engine.transfer(w, p, q, 5, "朋友互助")
+                    remember_trade(w, q, p, "帮助")
+                    edge = engine.link(q, p)
+                    edge["t"] = engine.clip(edge["t"] + 3)
+                    edge["last"] = engine.link(p, q)["last"] = w["day"]
+                    social30.notice(
+                        w, [p, q], f"{social30.label(p)}向{social30.label(q)}赠送5币"
+                    )
+                    choice["directReceipt"] = {
+                        "意向": "赠送5币",
+                        "对象": social30.label(q),
+                        "结果": "已赠送5币",
+                        "赠送支出": 5,
+                    }
+                else:
+                    choice["directReceipt"] = {
+                        "意向": "赠送5币",
+                        "对象": social30.label(q),
+                        "结果": "余额不足或对方离镇未赠送",
+                        "赠送支出": 0,
+                    }
+            elif w["cfg"].get("balance43") and action == "refer":
+                if q["alive"] and not q.get("away"):
+                    social30.refer(w, p, q)
+                    engine.link(p, q)["last"] = engine.link(q, p)["last"] = w["day"]
+                    social30.notice(
+                        w,
+                        [p, q],
+                        f"{social30.label(p)}向{social30.label(q)}提供工作引荐",
+                    )
+                    choice["directReceipt"] = {
+                        "意向": "引荐",
+                        "对象": social30.label(q),
+                        "结果": "已引荐，明日求职可优先参考",
+                        "已引荐": True,
+                    }
+                else:
+                    choice["directReceipt"] = {
+                        "意向": "引荐",
+                        "对象": social30.label(q),
+                        "结果": "对方暂离未引荐",
+                        "已引荐": False,
+                    }
             else:
                 matches[i] = (q["id"], action, msg)
         if invites:

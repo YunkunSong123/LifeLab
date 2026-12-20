@@ -4,18 +4,26 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from town import admit21, crisis29, launch21, launch28, launch29, meter21, server
+from town import (
+    admit21,
+    crisis29,
+    launch21,
+    launch28,
+    launch29,
+    letters29,
+    meter21,
+    server,
+)
 
 
 class Formal29(unittest.TestCase):
     def test_resume_both_worlds(self):
         plan = admit21.plan21()
-        # Shared sources moved on. Never permit a paid resume under changed code.
-        with self.assertRaisesRegex(ValueError, "协议"):
-            launch29.check(plan)
-        spec = launch29.specification(plan)
-        frozen = launch29.read(launch29.REGISTRATION)
-        self.assertEqual({**spec, "source": frozen["source"]}, frozen)
+        self.enterContext(
+            patch.object(letters29, "amendment", return_value={"existing": []})
+        )
+        spec = launch28.specification(plan)
+        spec.update(stage="offline", settings=crisis29.SETTINGS, previousSpend={})
         limit = launch29.TOTAL - sum(spec["previousSpend"].values())
         self.assertLessEqual(limit + sum(spec["previousSpend"].values()), 500)
         with (

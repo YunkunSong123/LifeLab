@@ -146,6 +146,8 @@ def replay_window(session, key, row, event):
         "socialMiss36",
         "draftHash33",
         "confirmation33",
+        "menu41",
+        "leisureMiss41",
     ):
         if (field in validation) != (field in row) or validation.get(field) != row.get(
             field

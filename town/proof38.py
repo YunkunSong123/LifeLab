@@ -27,7 +27,10 @@ from . import (
 
 def verify(folder, spec, *, end=None):
     path = folder / "study.sqlite"
-    trial = spec["stage"] in ("probe38b", "probe39", "probe39b", "probe40", "probe40b")
+    trial = spec["stage"] in (
+        "probe38b", "probe39", "probe39b", "probe40", "probe40b", "offline44"
+    )
+    trial = trial or spec["stage"].startswith("probe44")
     last = end if end is not None else spec["days"]
     seed = spec["seed"] if trial else launch21.STAGES["formal"][0][0]
     limit = (

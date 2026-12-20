@@ -127,6 +127,11 @@ def previews(w, p, t, slot, choices, facts):
             count = int(key)
             own = count == 1 and p["cash"] < price and p["stock"] > 0
             quote = financial_preview(p["cash"], 0 if own else price, count, supply)
+            if count == 1 and p.get("foodCredit42"):
+                quote = financial_preview(
+                    p["cash"], price - p["foodCredit42"], count, supply
+                )
+                quote["首份财政补差"] = p["foodCredit42"]
             quote["加购后余额"] = {
                 item: quote["全额支付后"] - cost
                 for item, cost in facts["服务价格"].items()
@@ -137,6 +142,8 @@ def previews(w, p, t, slot, choices, facts):
         facts["说明"] += (
             "余额仅按本人全额支付计算，负数表示不足。自用库存免费，抢购和其他收支会改变结果。"
         )
+        if p.get("foodCredit42"):
+            facts["说明"] += "首份应付和余额已扣除财政补差。放弃或缺货时不发补差。"
         facts["服务余量"] = {
             item: sum(i != p["id"] for i in w["services"].get(industry.GOODS[item], []))
             for item in facts["服务价格"]

@@ -9,6 +9,11 @@ def normalize(menu, raw, *, effects=None):
     from . import menu32
 
     for key, title in menu["titles"].items():
+        if effects is not None and "codes44" in menu:
+            for code, value in menu["codes44"]["action"].items():
+                if value == title and text == code + " " + menu32.action_line(menu, key, effects):
+                    answer["action"] = title
+                    return policy.encode(answer)
         if text == "【" + title + "】" or (
             effects is not None and text == menu32.action_line(menu, key, effects)
         ):

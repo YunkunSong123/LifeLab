@@ -12,10 +12,11 @@ def contribute(w, original, guardians, child, transfer):
     local = [p for p in guardians if p["age"] >= 18 and not p.get("away")]
     payers = local or [original]
     # At most one quoted pack. Settle a single ledger entry per contributor.
+    reserve = 2 if w["cfg"].get("balance43") else 0
     due = {p["id"]: 0 for p in payers}
     for _ in range(gap):
         payer = max(payers, key=lambda p: (p["cash"] - due[p["id"]], p is original))
-        if payer["cash"] == due[payer["id"]]:
+        if payer["cash"] - due[payer["id"]] <= reserve:
             break
         due[payer["id"]] += 1
     for p in payers:

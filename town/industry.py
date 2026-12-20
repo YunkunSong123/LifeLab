@@ -96,6 +96,11 @@ def start(w):
 
 def production(w, owner, made):
     sector = SECTORS[owner["work"]]
+    if w["cfg"].get("balance42") and w.get("rationed"):
+        # Count completed units after the owner's cash limit, not paper quotas.
+        w["rawUsed42"] += made
+        if w["rawUsed42"] > w["materials"]:
+            raise ValueError("实物产量超过原料总量")
     if sector == "农业":
         owner["stock"] += made
         w["foodAudit"]["made"] += made
@@ -109,8 +114,14 @@ def production(w, owner, made):
 def supply(w):
     w["services"] = {}
     rng = random.Random(f"vendors/{w['seed']}/{w['day']}")
+    balanced = w["cfg"].get("balance42")
+    if balanced:
+        from .markets42 import eligible
+
     for sector, lots in w.pop("serviceOrders", {}).items():
         providers = [i for i, n in lots for _ in range(n) if w["people"][i]["alive"]]
+        if balanced:
+            providers = [i for i in providers if eligible(w["people"][i])]
         rng.shuffle(providers)
         w["services"][sector] = providers
     w["industry"] = {
@@ -124,16 +135,17 @@ def supply(w):
     }
 
 
-def deliver(w, sector, buyer, label):
+def deliver(w, sector, buyer, label, *, recipient=None):
     price = PRICES[sector]
     if (buyer["cash"] if buyer else w["fund"]) < price:
         return False
     queue = w["services"].get(sector, [])
+    customer = buyer if buyer is not None else recipient
     index = next(
         (
             j
             for j in reversed(range(len(queue)))
-            if not buyer or queue[j] != buyer["id"]
+            if customer is None or queue[j] != customer["id"]
         ),
         None,
     )
@@ -155,19 +167,58 @@ def shop(w, people):
     rng = random.Random(f"shops/{w['seed']}/{w['day']}")
     shoppers = list(people)
     rng.shuffle(shoppers)
+    balanced = w["cfg"].get("balance42")
+    if balanced:
+        from . import markets42
+
+        w["benefits"] = []
+        for row in w["industry"].values():
+            row["requests42"] = 0
     for p in shoppers:
         item = p.pop("shopping", None)
         if item not in GOODS or not p["ordering"] or p["age"] < 18:
             continue
         if p["sick"] and (not w["cfg"].get("living27") or item != "诊疗"):
             continue
+        if balanced:
+            if not markets42.eligible(p):
+                continue
+            w["industry"][GOODS[item]]["requests42"] += 1
         # Capture the cause at checkout. A later sale may change the buyer's balance.
         # A meal service cooks one existing portion; it cannot create ingredients.
         if item == "外卖" and not (p["food"] or p["pantry"]):
             if "pendingServiceReceipt" in p:
                 p["pendingServiceReceipt"] = "无食材可加工"
             continue
-        if not deliver(w, GOODS[item], p, item):
+        if balanced and item == "外卖" and not markets42.can_cook(w, p):
+            p["pendingServiceReceipt"] = "食材需预留给到期赠餐承诺"
+            continue
+        price = PRICES[GOODS[item]]
+        subsidized = False
+        if balanced and item == "技能课":
+            from . import policy42
+
+            subsidized = policy42.free_course(w, p)
+        if subsidized:
+            floor = len(people) + price
+            if w["cfg"].get("balance43"):
+                from . import policy43
+
+                floor += policy43.unspent_subsidy(w)
+            if w["fund"] < floor:
+                p["pendingServiceReceipt"] = "公共预算不足"
+                p["reasoning"].append("免费技能课未成交，公共预算不足")
+                continue
+            if not deliver(w, "教育", None, "免费技能课", recipient=p):
+                p["pendingServiceReceipt"] = "无可用服务"
+                p["reasoning"].append("免费技能课未成交，无可用服务")
+                continue
+            w["benefits"].append(["教育", p["id"]])
+            p["freeCourse42"] = w["day"]
+            p["newCourse"] = True
+            w["schoolPlaces"] = w.get("schoolPlaces", 0) + 1
+            price = 0
+        elif not deliver(w, GOODS[item], p, item):
             if "pendingServiceReceipt" in p:
                 p["pendingServiceReceipt"] = (
                     "结账时余额不足"
@@ -178,9 +229,11 @@ def shop(w, people):
             continue
         if "pendingServiceReceipt" in p:
             p["pendingServiceReceipt"] = "成交"
-        p["purchases"] = (p["purchases"] + [[w["day"], item, PRICES[GOODS[item]]]])[-8:]
+        p["purchases"] = (p["purchases"] + [[w["day"], item, price]])[-8:]
         if item == "日用品":
             p["strain"] = max(0, p.get("strain", 0) - 1)
+            if w["cfg"].get("balance43"):
+                p["impulse"] += 2
         elif w["cfg"].get("living27") and item in ("诊疗", "提效服务", "住宅维护"):
             from . import living27
 
@@ -195,7 +248,7 @@ def shop(w, people):
         elif item == "演出" and w["cfg"].get("daily40"):
             p["show40"] = True
         elif item == "床垫":
-            p["bed"] = 90
+            p["bed"] = 30 if w["cfg"].get("balance43") else 90
         elif item == "诊疗":
             p["energy"] = min(100, p["energy"] + 8)
         elif item == "提效服务":
@@ -222,6 +275,8 @@ def shop(w, people):
         from . import living27
 
         living27.public_orders(w, shoppers, rng)
+        if balanced:
+            markets42.support(w, shoppers, rng)
         sectors = []
     else:
         sectors = list(PUBLIC)
@@ -246,6 +301,8 @@ def shop(w, people):
             raise ValueError("服务供需不平")
     for key, row in w["industry"].items():
         rates = w.setdefault("fillRates", {})
+        if balanced and not row["supply"]:
+            continue
         actual = 1 - row["unused"] / row["supply"] if row["supply"] else 1.0
         rates[key] = round(0.75 * rates.get(key, 0.5) + 0.25 * actual, 4)
     w.pop("services")
@@ -290,6 +347,10 @@ def audit(w):
             if s != "农业"
         ):
             raise ValueError("公共采购与受益记录不符")
+        if w["cfg"].get("balance42"):
+            from . import markets42
+
+            markets42.audit(w)
     incoming = sum(amount for a, b, amount, _ in w["ledger"] if b is None)
     outgoing = sum(amount for a, b, amount, _ in w["ledger"] if a is None)
     if w["fiscalOpen"] + incoming - outgoing != w["fund"]:

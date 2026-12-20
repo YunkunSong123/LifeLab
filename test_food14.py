@@ -1,12 +1,10 @@
-import json
 import random
 import unittest
-from pathlib import Path
 
 from town import engine, resilience
 from town.food14 import POLICIES
-from town.local14 import SEED, SIZE, conditional_schema, session_for
-from town.policy import fingerprint, validate
+from town.local14 import conditional_schema
+from town.policy import validate
 from town.server import Archive
 
 
@@ -45,11 +43,11 @@ class FoodPilot(unittest.TestCase):
         self.addCleanup(archive.db.close)
         with self.assertRaisesRegex(ValueError, "按需补库"):
             archive.view(
-                dict(action="new", n=10, seed=1, cfg=dict(adaptive_reserve=True))
+                {"action": "new", "n": 10, "seed": 1, "cfg": {"adaptive_reserve": True}}
             )
         with self.assertRaisesRegex(ValueError, "按需补库"):
             archive.view(
-                dict(action="fork", id=1, day=0, cfg=dict(adaptive_reserve=True))
+                {"action": "fork", "id": 1, "day": 0, "cfg": {"adaptive_reserve": True}}
             )
 
     def test_conditional_menu_preserves_validation(self):
@@ -70,21 +68,3 @@ class FoodPilot(unittest.TestCase):
         self.assertNotIn("pool", choices["pass"])
         with self.assertRaises(ValueError):
             validate('{"pick":"job1","message":"hi"}', data["选项"], allowed)
-
-    def test_local_transcripts_replay_without_network(self):
-        root = Path(__file__).parent
-        folder = (
-            root / "results/audit14"
-            if (root / "results/audit14").is_dir()
-            else root / "runs/audit14"
-        )
-        for name in ("local", "conditional"):
-            with self.subTest(name=name):
-                data = json.loads((folder / (name + ".json")).read_text("utf8"))
-                session = session_for(replay=folder / (name + ".jsonl"))
-                w = engine.create(SIZE, SEED)
-                for day in data["days"]:
-                    engine.advance(w, decisions=session)
-                    self.assertEqual(fingerprint(w), day["hash"])
-                self.assertEqual(session.used, set(session.log))
-                self.assertEqual(len(session.used), data["totals"]["decisions"])

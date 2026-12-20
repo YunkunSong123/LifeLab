@@ -5,6 +5,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
+from offline_fixtures import social_spec
 from town import (
     admit21,
     audit30,
@@ -223,7 +224,7 @@ class Integration(unittest.TestCase):
             return result
 
         plan = admit21.plan21()
-        spec, limit = launch30.check(plan, archived=True)
+        spec, limit = social_spec(plan)
         self.assertAlmostEqual(limit + sum(spec["previousSpend"].values()), 800)
         with (
             tempfile.TemporaryDirectory() as folder,

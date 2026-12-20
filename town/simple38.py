@@ -5,6 +5,7 @@ import random
 import re
 
 from . import choice31, label32, launch28, neutral32, plain31, policy, reply39, social30
+from . import choice44
 
 SIGNALS = ("问候", "关心", "感谢", "鼓励", "祝贺", "道歉")
 MOODS = ("平静", "开心", "期待", "感激", "难过", "担心", "生气", "疲惫")
@@ -39,7 +40,11 @@ def action_menu(menu):
         + "、".join(menu["signals"]),
     }
     if "邀约规则" in menu["obs"]:
-        effects.update(reply39.EFFECTS)
+        effects.update(
+            reply39.EFFECTS43 if menu["obs"].get("规则修订43") else reply39.EFFECTS
+        )
+    if menu["obs"].get("编号选择44"):
+        menu["codes44"] = choice44.social_books(menu)
     return effects
 
 
@@ -55,9 +60,10 @@ def target_prompt(menu, key, roster, attempt):
     obs = menu["obs"]
     people = key in PERSON_ACTIONS
     invitations = "邀约规则" in obs
+    balanced43 = bool(obs.get("规则修订43"))
     effect = neutral32.EFFECTS[key]
     if invitations:
-        effect = reply39.EFFECTS.get(key, effect)
+        effect = (reply39.EFFECTS43 if balanced43 else reply39.EFFECTS).get(key, effect)
     senders = {item[1] for item in obs["来信"]}
     recent = {item[1] for item in obs["本人最近发出"]}
     entries = []
@@ -86,23 +92,54 @@ def target_prompt(menu, key, roster, attempt):
     if key == "withdraw":
         heading = "可撤销邀约编号及说明"
     question = '如不合适，只回复 {"cancel":true}。'
+    books = menu.get("codes44")
     if key == "mail":
-        question += (
-            "否则 to 填1至3个不同的名单编号组成的数组，也可只填一个编号。"
-            "act 必填，只选一个动作："
-            + "、".join(menu["signals"])
-            + "。mood 可省略，表示想传达的心情，选一个："
-            + "、".join(menu["moods"])
-            + "。所有收件人收到相同的动作和心情。只填 to、act、mood 三个字段，不填 content 或 message。"
-        )
+        if books:
+            question += (
+                '执行时请按格式 {"to":"人物编号","act":"动作编号","mood":"心情编号"} 填写。'
+                "只把占位文字替换成编号。to 选1至3个不同的人物编号，一人填一个数，多人填数组。"
+                "act必选一个动作编号，mood可选一个心情编号。不选心情就省略。"
+                "所有收件人收到同一表达。\nact " + choice44.labels(books["act"])
+                + "\nmood " + choice44.labels(books["mood"])
+                + "\n仅用 to、act 和可选的 mood。不写人名、消息或解释。"
+            )
+        else:
+            question += (
+                "否则 to 填1至3个不同的名单编号组成的数组，也可只填一个编号。"
+                "act 必填，只选一个动作："
+                + "、".join(menu["signals"])
+                + "。mood 可省略，表示想传达的心情，选一个："
+                + "、".join(menu["moods"])
+                + "。所有收件人收到相同的动作和心情。只填 to、act、mood 三个字段，不填 content 或 message。"
+                + (
+                    "to 最多填3个编号；mood 不能填动作词，不填直接省略，切勿填null。"
+                    if balanced43
+                    else ""
+                )
+            )
     else:
         question += "否则只用 to 填一个名单编号，不填姓名。"
+        if books:
+            question += '按格式 {"to":"编号"}，把编号换成选中的一项。'
+        no_outing = (
+            ("friend", "home", "child", "give", "refer")
+            if balanced43
+            else ("friend",)
+        )
         if (
             menu["outings"]
             and key in social30.PAIR
-            and not (invitations and key == "friend")
+            and not (invitations and key in no_outing)
         ):
-            question += "可另填 outing 选一个活动：" + "、".join(menu["outings"]) + "。"
+            if books:
+                question += "可另填outing选一个活动编号。\n" + choice44.labels(books["outing"]) + "。"
+            else:
+                question += "可另填 outing 选一个活动：" + "、".join(menu["outings"]) + "。"
+            if books:
+                question += "不指定活动就省略 outing。"
+            elif balanced43:
+                question += "不选活动请直接省略 outing，切勿填null。"
+            question += obs.get("双人活动效果", "")
     if attempt >= 3:
         question += f"这是第{attempt}次核对。选择范围仅限上表第一列编号。"
     return [
@@ -134,6 +171,16 @@ def select(menu, key, personal, roster, raw):
         return {"pick": menu["groups"]["pass"][""], **personal}
     if response.get("cancel") is False:
         response.pop("cancel")
+    if "codes44" in menu:
+        # Only the two optional refinements can be blank. The person and
+        # required signal still pass normal validation, including on replay.
+        if key in ("date", "meet") and menu["outings"] and response.get("outing") is None:
+            response.pop("outing", None)
+        if key == "mail" and response.get("mood") is None:
+            response.pop("mood", None)
+        if "outing" in response and key not in ("date", "meet"):
+            raise ValueError("仅见面或约会可选双人活动")
+        choice44.translate(response, menu["codes44"])
     value = response.pop("to", None)
     if key == "mail":
         values = value if isinstance(value, list) else [value]
@@ -224,16 +271,20 @@ def decide(view, menu, send, attempts):
     def action_prompt(attempt):
         messages = menu32.action_prompt(menu, reverse=attempt % 2 == 0, effects=effects)
         messages[0]["content"] = FORM_SYSTEM
-        if attempt > 1:
+        if attempt > 1 and "codes44" not in menu:
             messages[1]["content"] += "\n只填 action，从以下选项选一个：" + "、".join(
                 menu["titles"].values()
             )
         return messages
 
     def parse_action(raw):
-        return choice31.action_result(
-            menu, label32.normalize(menu, raw, effects=effects)
-        )
+        raw = label32.normalize(menu, raw, effects=effects)
+        if "codes44" in menu:
+            answer = choice44.translate(choice31.parse(raw), menu["codes44"])
+            if answer.get("action") not in menu["titles"].values():
+                raise ValueError("action只能填本页一个行动编号，不能用数组")
+            raw = policy.encode(answer)
+        return choice31.action_result(menu, raw)
 
     if "邀约规则" in menu["obs"]:
         reply39.collect(menu["obs"], ask)

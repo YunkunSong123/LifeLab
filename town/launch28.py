@@ -41,6 +41,9 @@ def normalize(view, raw, choices, allowed, *, typed_codes=False):
             raw = policy.encode(response)
     # Decode first, so duplicate keys, invented aliases and malformed JSON stay invalid.
     decoded = json.loads(view.decode(raw))
+    if decoded.get("extra") == "外卖" and decoded.get("pick") == "0":
+        if json.loads(view.messages[1]["content"]).get("外卖须补食材"):
+            raise ValueError("外卖须同时选择补充食材")
     empty = [
         name
         for name in (
@@ -49,6 +52,7 @@ def normalize(view, raw, choices, allowed, *, typed_codes=False):
             "pool",
             "outing",
             *(("leisure",) if allowed and "leisure" in allowed else ()),
+            *(("hours",) if allowed and "hours" in allowed else ()),
             "shift",
             "care",
             "budget",
@@ -290,6 +294,7 @@ def run(
     folder=None,
     session_type=StrictSession,
     settings=launch27.SETTINGS,
+    offline=False,
 ):
     folder = folder or FOLDER
     stage = spec["stage"]
@@ -299,7 +304,10 @@ def run(
             raise ValueError("手动暂停")
         journal = meter21.Journal(folder / "study.sqlite", spec)
         with closing(journal.db):
-            meter = ReliableMeter(journal, plan, limit, submit)
+            meter = (
+                ReliableMeter(journal, plan, limit, submit, offline=True)
+                if offline else ReliableMeter(journal, plan, limit, submit)
+            )
             started = time.monotonic()
             try:
                 simulate(
@@ -311,7 +319,7 @@ def run(
                     stage=stage,
                 )
             except ValueError as exc:
-                if str(exc) != NETWORK_STOP:
+                if offline or str(exc) != NETWORK_STOP:
                     raise
                 with journal.db:
                     rows = journal.db.execute(

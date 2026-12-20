@@ -1,0 +1,387 @@
+{
+  "days": 1080,
+  "models": [
+    {
+      "label": "Qwen3 8B",
+      "model": "Qwen/Qwen3-8B",
+      "service": "Featherless",
+      "thinking": false,
+      "currency": "USD",
+      "input": 0.117,
+      "output": 0.455,
+      "max_tokens": null,
+      "provider": "featherless/fp8"
+    },
+    {
+      "label": "GLM-4 9B 0414",
+      "model": "THUDM/GLM-4-9B-0414",
+      "service": "Featherless",
+      "thinking": false,
+      "currency": "USD",
+      "input": 0.4312,
+      "output": 1.12,
+      "max_tokens": null,
+      "provider": "featherless/fp8"
+    },
+    {
+      "label": "Granite 4.2 8B",
+      "model": "ibm-granite/granite-4.2-8b",
+      "service": "OpenRouter",
+      "provider": "coreweave/bf16",
+      "thinking": false,
+      "currency": "USD",
+      "input": 0.06,
+      "output": 0.15,
+      "max_tokens": null
+    },
+    {
+      "label": "Ministral 3 8B",
+      "model": "mistralai/ministral-8b-2512",
+      "service": "OpenRouter",
+      "provider": "mistral/zdr",
+      "thinking": false,
+      "currency": "USD",
+      "input": 0.15,
+      "output": 0.15,
+      "max_tokens": null
+    },
+    {
+      "label": "Llama 3.1 8B Instruct",
+      "model": "meta-llama/llama-3.1-8b-instruct",
+      "service": "OpenRouter",
+      "provider": "deepinfra/fp8",
+      "thinking": false,
+      "currency": "USD",
+      "input": 0.02,
+      "output": 0.04,
+      "max_tokens": null
+    }
+  ],
+  "defaults": {
+    "hiring": true,
+    "compute": "off",
+    "inherit": true,
+    "referral": true,
+    "open_clubs": false,
+    "family": true,
+    "year": 360,
+    "tax": 0,
+    "care": 5,
+    "term": 14,
+    "work_limit": 10,
+    "event_rate": 7,
+    "scenario": "none",
+    "shock_day": 31,
+    "seats": 4,
+    "sick_pay": 0,
+    "public_care": false,
+    "flex_start": false,
+    "joint_food": false,
+    "recover_food": false,
+    "family_supper": false,
+    "coordinate_care": false,
+    "rotate_care": false,
+    "guarantee": 0,
+    "learning": false,
+    "capital": 140
+  },
+  "settings": {
+    "survival26": true,
+    "living27": true,
+    "equalRebate27": true,
+    "crisis29": true,
+    "weighted29": true,
+    "social30": true,
+    "dialogue37": true,
+    "simple38": true,
+    "invite39": true,
+    "daily40": true,
+    "balance42": true,
+    "balance43": true,
+    "choice44": true
+  },
+  "minimumInterval": {
+    "THUDM/GLM-4-9B-0414": 0.0,
+    "Qwen/Qwen3-8B": 0.0,
+    "ibm-granite/granite-4.2-8b": 0.0,
+    "mistralai/ministral-8b-2512": 0.0,
+    "meta-llama/llama-3.1-8b-instruct": 0.0
+  },
+  "exchange": 7.2,
+  "endpoints": {
+    "SiliconFlow": "https://api.siliconflow.cn/v1/chat/completions",
+    "OpenRouter": "https://openrouter.ai/api/v1/chat/completions",
+    "Featherless": "https://api.featherless.ai/v1/chat/completions"
+  },
+  "maxAnswers": 8,
+  "networkRetries": "same payload, separate receipts",
+  "majorEvents": [
+    "住房危机",
+    "信贷紧缩",
+    "劳动力外流",
+    "原料断供",
+    "社区疫情",
+    "限电检修"
+  ],
+  "sharedCooldown": 60,
+  "decisionProtocol": {
+    "social": "invite39",
+    "verifyOriginalPeer": true,
+    "allowExplicitCancelFalseWithValidTarget": true,
+    "targetRetryFromAttempt": 2,
+    "actionRetryFromAttempt": 2,
+    "allowExactDisplayedActionLine": true,
+    "exactIntegerWorkAndMarketCodes": true,
+    "rejectProjectRefundClaims": true,
+    "rejectCopiedMenuPreamble": true,
+    "checkReplyRecipientAndRole": true,
+    "resourceBase": "living local population including children",
+    "restoreCancelledNightSleep": true,
+    "workPreviewIncludesAdjustedHours": true,
+    "actionFirst": true,
+    "targetIfRequired": true,
+    "maxAnswersPerPhase": 8,
+    "extraIntentOnlyAfterExhaustion": 4,
+    "intentReselectFromAttempt": 2,
+    "formatIsolation": {
+      "stages": [
+        "social/action",
+        "social/target",
+        "intent",
+        "confirmation",
+        "social/reply"
+      ],
+      "onlyTextReceipts": true,
+      "outcome": "技术原因未执行",
+      "stopAtModelMissedWindows": 3,
+      "rollingDaysPerWorld": 7,
+      "stopAtDailyMissedWindows": 5,
+      "socialTargetOnly": "warn below the percentage unless actor limit is reached",
+      "stopAtTargetPercent": 5,
+      "stopAtActorMisses": 3,
+      "onlyTextReceiptsExcept": {
+        "stage": "social/reply",
+        "condition": "all 8 attempts invalid, mix of verified length and stop text receipts",
+        "reject": [
+          "refusal",
+          "redacted",
+          "unknown finish",
+          "unverified or missing receipt"
+        ],
+        "outcome": "technical miss for the failed page, no reply, retain active choice",
+        "countAgainstExistingLimits": true
+      }
+    },
+    "checkPlaceholderAndProjectCode": true,
+    "confirmation": {
+      "renderer": "limited34",
+      "checkAuthoredRole": {
+        "pledgeCash": "赠款",
+        "give": "赠款",
+        "pledgeMeal": "赠餐",
+        "film": "短片",
+        "preserve": "果酱"
+      },
+      "roleMismatch": "stop this transaction and attachment, no substitution",
+      "structuredResponseLimit": null,
+      "inputReserve": 8192,
+      "displayPartiesAndDates": true,
+      "social": [
+        "accept",
+        "buy",
+        "film",
+        "give",
+        "jobLead",
+        "pledgeCash",
+        "pledgeMeal",
+        "preserve",
+        "refer",
+        "vote"
+      ],
+      "work": [
+        "housing=购房",
+        "asset=收购/出售/升级",
+        "crew",
+        "pool=合作"
+      ],
+      "market": [
+        "aid=亲友赠餐",
+        "aid=公共售餐"
+      ],
+      "onInvalid": "retry same draft, isolate exhausted text formats only",
+      "onlyExplicitConsent": true,
+      "explicitDenialWithdraws": true
+    },
+    "invitations": {
+      "actions": [
+        "meet",
+        "friend",
+        "date",
+        "home",
+        "child"
+      ],
+      "replyOptions": [
+        "接受",
+        "婉拒",
+        "暂缓"
+      ],
+      "replyPageSize": 12,
+      "replyBeforeActiveChoice": true,
+      "responseDaysAfterIssue": 2,
+      "scheduleThroughDaysAfterAcceptance": 1,
+      "oneEncounterPerPersonPerDay": true,
+      "sameGroupSameActionMutualCanSettleImmediately": true,
+      "replyConsumesActiveChoice": false,
+      "explicitMutualConsent": true,
+      "cancelOnElimination": true
+    },
+    "daily40": {
+      "returnToWork": {
+        "classes": 3,
+        "minutesPerClass": 120,
+        "normalWorkChoicesFromNextMorning": true,
+        "requireAggregateVacancyForSelfEmployment": false
+      },
+      "leisure": {
+        "field": "leisure",
+        "options": [
+          "散步",
+          "阅读",
+          "发呆",
+          "听音乐",
+          "自由休息",
+          "游戏",
+          "自学",
+          "不指定"
+        ],
+        "explicitDecline": "不指定",
+        "window": "work or market if no work choice",
+        "choicesPerDay": 1,
+        "sameDayFreeMinutes": [
+          30,
+          60
+        ],
+        "omissionCountsAsChoice": false
+      },
+      "performance": {
+        "price": 5,
+        "start": 1200,
+        "duration": 60,
+        "impulseOnCompletion": 8
+      }
+    },
+    "numberedMenus": 41,
+    "balance42": true,
+    "balance43": true,
+    "choice44": true,
+    "choices": {
+      "primaryDigits": 3,
+      "singleChoicePrompt": true,
+      "nullMeansOmittedOnlyWhenOptional": [
+        "meet/outing",
+        "date/outing",
+        "mail/mood"
+      ],
+      "repeatFoodQuantityAndConsequence": true,
+      "optionDigits": 2,
+      "stableOnRetry": true,
+      "acceptExactLabels": true,
+      "responseCodes": [
+        1,
+        2,
+        3
+      ],
+      "consent": [
+        "确认",
+        "撤回"
+      ],
+      "satisfaction": {
+        "field": "pick",
+        "min": 0,
+        "max": 10
+      },
+      "keepOptionalNarratives": true
+    },
+    "split45": true,
+    "inline45": true,
+    "position48": {
+      "version": 1,
+      "menus": [
+        "work",
+        "leisure"
+      ],
+      "group": [
+        "world",
+        "model",
+        "menu",
+        "width"
+      ],
+      "allocation": "minimum sum of squared exposures, seeded tie breaks, actor order",
+      "analysis": "explicit choice before confirmation, equal ranks within width, observed widths",
+      "missing": "exclude, report coverage, no extrapolation",
+      "retries": "same order, separate receipts, one decision"
+    },
+    "workRetry48b": {
+      "first": "unchanged",
+      "allowedValuesInShownOrder": 2,
+      "explicitFieldLabels": 3,
+      "repeatActionsWithCodes": 4
+    },
+    "marketRetry48c": {
+      "first": "unchanged",
+      "repeatOnlyOfferedQuantities": 2,
+      "repeatWithLabels": 3
+    },
+    "occupations49": true,
+    "singleInvitationRetry": "explicit rows on retry only",
+    "career49": {
+      "balancedInterests": true,
+      "income": "labor share of yield and marginal new-hire quote",
+      "load": "actual shift, last six calendar days including rest and repeated jobs",
+      "receipts": "on completed shifts only"
+    },
+    "goal49g": {
+      "scope": "all models, social action only, from day one",
+      "field": "goal",
+      "condition": "singleton list, exact keys 编号 and 选项, same current goal option",
+      "selection": "first fully valid reply, unchanged downstream validation",
+      "superseded": "preserve and charge all retries, never use them to select an action"
+    }
+  },
+  "correspondence": {
+    "actions": [
+      "问候",
+      "关心",
+      "感谢",
+      "鼓励",
+      "祝贺",
+      "道歉"
+    ],
+    "optionalMoods": [
+      "平静",
+      "开心",
+      "期待",
+      "感激",
+      "难过",
+      "担心",
+      "生气",
+      "疲惫"
+    ],
+    "maxRecipients": 3,
+    "freeText": false,
+    "formMaxTokens": null,
+    "shuffleLabels": true,
+    "oneActiveProjectPerPairAndType": true,
+    "atomicRoster": true,
+    "transactionsSinglePeerOnly": true
+  },
+  "concurrencyPerModel": 20,
+  "worldSeeds": [
+    210801,
+    210802
+  ],
+  "budgetCNY": {
+    "limit": 0,
+    "alreadyCommitted": 0
+  }
+}
