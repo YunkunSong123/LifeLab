@@ -10,7 +10,7 @@ from . import layout, probe
 
 FOLDER = probe.FOLDER.with_name("position45b")
 OUTPUT = probe.OUTPUT / "layout"
-FIRST_DB = "89f17395db63540edd807466b0840207148b47f47cdf8e556477fbd36e42587e"
+FIRST_DB = "unavailable-in-offline-distribution"
 # All five work samples. For the cost-limited market recheck include both free
 # routes and the two cheapest paid routes, preserving all twenty actors per route.
 MARKET = {
@@ -20,39 +20,7 @@ MARKET = {
 
 
 def prepare(plan):
-    spec, earlier = probe.prepare(plan)
-    proof = launch29.read(probe.FOLDER / "verified.json")
-    if (proof["manifest"] != policy.fingerprint(spec)
-            or proof["database"] != FIRST_DB or launch40.database_hash(probe.FOLDER) != FIRST_DB
-            or proof["cost"] != 0.747832896):
-        raise ValueError("首次诊断的证据或费用不符")
-    tasks = []
-    for item in earlier:
-        k, variant = item.key.rsplit("/", 1)
-        if variant != "new" and not (variant in ("new0", "new1") and item.model in MARKET):
-            continue
-        form = layout.question(k, item.view.messages)
-        if isinstance(form, layout.QuantityQuestion):
-            if {code: amount for amount, code in form.aliases.items()} != item.view.mapping:
-                raise ValueError("份数和交易不符")
-        tasks.append(probe.Task(item.key, item.model, form.messages, item.view, form))
-    if len(tasks) != 300:
-        raise ValueError("复测数量不符")
-    spec["previousSpend"][probe.FOLDER.name] = proof["cost"]
-    spec["cap"] = round(spec["cap"] - proof["cost"], 10)
-    launch40.budget(spec)
-    spec["revision45"].update({
-        name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-        for name in ("layout.py", "followup.py")
-    })
-    spec.update(
-        stage=FOLDER.name, previousDatabase=FIRST_DB, count=len(tasks),
-        questions=policy.fingerprint([(q.key, q.model, q.messages) for q in tasks]),
-        outcomes=["work.firstValid", "work.firstChoice", "market.pick>0"],
-        design="exploratory; same work states, per-row keys; day 3 market except "
-               "Ministral, actual quantities, swapped first two rows",
-    )
-    return spec, tasks
+    raise RuntimeError("Historical run unavailable in the offline distribution")
 
 
 def main():

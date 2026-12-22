@@ -15,34 +15,11 @@ from . import cases
 ROOT = launch21.ROOT
 FOLDER = ROOT / "runs" / "pilot49"
 OUTPUT = ROOT / "output" / "pilot49"
-PRIOR = "e6a0009321e40b3a2cde4191ed14e8c430768cddb6742f4460a7f5092491014f"
+PRIOR = "unavailable-in-offline-distribution"
 
 
 def base(plan):
-    spec = offline.candidate()
-    old = launch29.read(recovery.REGISTRATION)
-    if (
-        launch29.read(recovery.FOLDER / "manifest.json") != old
-        or launch40.database_hash(recovery.FOLDER) != PRIOR
-        or plan["models"] != spec["models"]
-        or launch44.SETTINGS != spec["settings"]
-        or any(r["thinking"] for r in plan["models"])
-    ):
-        raise ValueError("既有实验、模型或条件变化")
-    launch40.verify_archive(recovery.FOLDER / "town-source.zip", old)
-    count, spent = launch40.ledger(recovery.FOLDER, old, {1: 37, 2: 0})
-    if (count, spent) != (19460, 13.235757048):
-        raise ValueError("旧库回执或费用不符")
-    spec["previousSpend"][recovery.FOLDER.name] = spent
-    spec["predecessor"] = policy.fingerprint(old)
-    spec["stopped48c"] = {"database": PRIOR, "world1": 37, "retainedInOldLedger": count}
-    spec.pop("retry48c")
-    spec["decisionProtocol"]["singleInvitationRetry"] = "explicit rows on retry only"
-    for folder in (ROOT / "town/v48d", Path(__file__).parent):
-        for path in sorted(folder.glob("*.py")):
-            name = f"{folder.name}/{path.stem}"
-            spec["source"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
-    return spec
+    raise RuntimeError("Historical run unavailable in the offline distribution")
 
 
 def prepare(plan):

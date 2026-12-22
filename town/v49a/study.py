@@ -26,24 +26,7 @@ original_verify = study.verify_trial
 
 
 def candidate(plan):
-    proof = pilot.run(plan, verify=True)
-    result = checks.evaluate(proof)
-    if not result["passed"]:
-        raise ValueError(f"未通过独立小测，不能启动 {result['checks']}")
-    spec = pilot.base(plan)
-    spec["stage"] = FOLDER.name
-    spec["previousSpend"][pilot.FOLDER.name] = proof["cost"]
-    spec["pilot49"] = {"proof": proof, "checks": result}
-    spec["decisionProtocol"]["career49"] = {
-        "balancedInterests": True,
-        "income": "labor share of yield and marginal new-hire quote",
-        "load": "actual shift, last six calendar days including rest and repeated jobs",
-        "receipts": "on completed shifts only",
-    }
-    for path in sorted(Path(__file__).parent.glob("*.py")):
-        spec["source"][f"v49a/{path.stem}"] = hashlib.sha256(path.read_bytes()).hexdigest()
-    launch40.budget(spec)
-    return spec
+    raise RuntimeError("Historical run unavailable in the offline distribution")
 
 
 def audit_careers(folder, days):

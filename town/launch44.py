@@ -18,19 +18,19 @@ FOLDER = ROOT / "runs/formal44"
 TRIAL = ROOT / "runs/probe44c"
 REGISTRATION = ROOT / "plan/formal44.json"
 SETTINGS = {**launch43.SETTINGS, "choice44": True}
-CONTROL = "4992133f53a25df57b7ffa0cea230c00e95e0b0031ced84fd94e50cb7f5b747f"
-CONTROL_DATABASE = "87f431389a6dedfea827a4109a5ecfa6a0d77199d16f5ef0e45ba33440c1b057"
+CONTROL = "unavailable-in-offline-distribution"
+CONTROL_DATABASE = "unavailable-in-offline-distribution"
 TRIAL_DAYS = 3
 TRIAL_CAP = 3
 STOPPED_TRIALS = {
     "probe44": (
-        "b95a441918c734f1cc0a1c9169686e312474ee64c995d64152ebc5cadfa94a81",
-        "453015a9214cd96a06363d61b8e570032c2aa8fa651e2abd06bd9c69dd0221b5",
+        "unavailable-in-offline-distribution",
+        "unavailable-in-offline-distribution",
         0,
     ),
     "probe44b": (
-        "763e768b1acae4b80ab4279df0aeaf8fd5ec1cb4ad3a4f19616e73c390b8bbdc",
-        "b6f602ceb43031b1ebd629789d9cf74dc0046f21499cd8d12447fb2853d689b3",
+        "unavailable-in-offline-distribution",
+        "unavailable-in-offline-distribution",
         2,
     ),
 }
@@ -62,59 +62,7 @@ def account_stopped_trials(spec):
 
 
 def candidate(plan):
-    folder = launch40.FOLDER
-    spec = launch29.read(launch40.REGISTRATION)
-    if (
-        not (folder / "PAUSE").is_file()
-        or policy.fingerprint(spec) != CONTROL
-        or launch40.database_hash(folder) != CONTROL_DATABASE
-    ):
-        raise ValueError("0.34 对照未暂停或已变化")
-    launch40.verify_archive(folder / "town-source.zip", spec)
-    # Includes 101 paid receipts from the unfinished day 514, with no state import.
-    calls, cost = launch40.ledger(folder, spec, {1: 513, 2: 0})
-    if (calls, cost) != (205065, 157.657782528):
-        raise ValueError("对照回执或费用不符")
-    current = launch30.specification(plan)
-    for key, value in current.items():
-        if key not in {
-            "stage", "settings", "source", "previousSpend", "decisionProtocol",
-            "correspondence",
-        } and value != spec[key]:
-            raise ValueError("对照实验条件发生变化 " + key)
-    if not admit21.report()["通过"]:
-        raise ValueError("模型准入检查失败")
-    spec.pop("validatedBy")
-    spec.update(
-        stage=FOLDER.name,
-        predecessor=CONTROL,
-        source={
-            file.stem: hashlib.sha256(file.read_bytes()).hexdigest()
-            for file in sorted((ROOT / "town").glob("*.py"))
-        },
-        settings=SETTINGS,
-        previousSpend={**spec["previousSpend"], folder.name: cost},
-    )
-    protocol = spec["decisionProtocol"]
-    account_stopped_trials(spec)
-    protocol.update(numberedMenus=41, balance42=True, balance43=True, choice44=True)
-    protocol["choices"] = {
-        "primaryDigits": 3,
-        "singleChoicePrompt": True,
-        "nullMeansOmittedOnlyWhenOptional": ["meet/outing", "date/outing", "mail/mood"],
-        "repeatFoodQuantityAndConsequence": True,
-        "optionDigits": 2,
-        "stableOnRetry": True,
-        "acceptExactLabels": True,
-        "responseCodes": [1, 2, 3],
-        "consent": list(confirm33.CHOICES),
-        "satisfaction": {"field": "pick", "min": 0, "max": 10},
-        "keepOptionalNarratives": True,
-    }
-    protocol["confirmation"]["social"] = sorted(confirm33.SOCIAL | {"refer", "jobLead"})
-    protocol["invitations"]["actions"] = ["meet", "friend", "date", "home", "child"]
-    launch40.budget(spec)
-    return spec
+    raise RuntimeError("Historical run unavailable in the offline distribution")
 
 
 def trial_spec(spec, *, offline_seed=None):
