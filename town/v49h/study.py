@@ -18,13 +18,24 @@ ROOT = parent.ROOT
 FOLDER = ROOT / "runs/formal49h"
 OUTPUT = ROOT / "output/occupation49h"
 REGISTRATION = ROOT / "plan/formal49h.json"
-MANIFEST = "unavailable-in-offline-distribution"
+MANIFEST = "8c6e5f7a67b737bd3f3593037cba82ffddb2313b47d711b6393aa378c75c22a5"
 ANCESTORS = (*parent.ANCESTORS, parent.FOLDER)
 budget = parent.budget
 
 
 def transition(db):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    boundary = ledger.transition(db)
+    if boundary["closedDays"]["210801"] < 342:
+        raise ValueError("0.49g 结算日不符")
+    boundary["stage"] = parent.FOLDER.name
+    boundary.pop("legacyWindows")
+    boundary["firstNewRow"] = boundary["importedCalls"] + 1
+    if (
+        db.execute("SELECT max(rowid) FROM calls").fetchone()[0]
+        != boundary["importedCalls"]
+    ):
+        raise ValueError("原请求序号不连续")
+    return boundary
 
 
 def specification(plan, boundary):
@@ -57,7 +68,19 @@ def specification(plan, boundary):
 
 
 def candidate(plan):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    if not (parent.FOLDER / "PAUSE").is_file():
+        raise ValueError("应先暂停 0.49g 并等待全部回执落库")
+    with read_only(parent.FOLDER) as db:
+        boundary = transition(db)
+    boundary["database"] = launch40.database_hash(parent.FOLDER)
+    old = launch29.read(parent.REGISTRATION)
+    launch40.verify_archive(parent.FOLDER / "town-source.zip", old)
+    ledger = launch40.ledger(
+        parent.FOLDER, old, {1: boundary["closedDays"]["210801"], 2: 0}
+    )
+    if ledger != (boundary["importedCalls"], boundary["includedInLedger"]):
+        raise ValueError("原账本费用或回执有误")
+    return specification(plan, boundary)
 
 
 @contextmanager

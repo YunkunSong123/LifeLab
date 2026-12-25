@@ -19,11 +19,63 @@ def read(path):
 
 
 def retired37():
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    ledger = read(ROOT / "plan/retired37.json")
+    if (
+        policy.fingerprint(ledger)
+        != "b20c779e58490f48729d567ae256bf0b815ed6c018a5b18c76502a42de399a12"
+    ):
+        raise ValueError("历史费用凭证与封存前核验结果不符")
+    return ledger
 
 
 def previous():
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    totals = {}
+    for stage in PRIOR:
+        folder = ROOT / "runs" / stage
+        if stage == "compare27" and not folder.exists():
+            receipt = retired37()["stages"][stage]
+            if receipt["cost"] != read(REGISTRATION)["previousSpend"][stage]:
+                raise ValueError("已清理的财政对照费用不符")
+            totals[stage] = receipt["cost"]
+            continue
+        if stage != "compare27" and not folder.exists():
+            retired = read(ROOT / "plan/retired-costs.json")
+            receipt = retired[stage]
+            if (
+                policy.fingerprint(retired)
+                != "f1c876fde285e0e9a43ff88f661636657233e1c22ed0f915e99445cdf5a6ec92"
+                or receipt["registration"]
+                != policy.fingerprint(read(ROOT / "plan" / (stage + ".json")))
+                or receipt["fee"] != read(REGISTRATION)["previousSpend"][stage]
+            ):
+                raise ValueError(stage + " 历史费用凭证不符")
+            totals[stage] = receipt["fee"]
+            continue
+        if stage != "compare27" and not (folder / "PAUSE").is_file():
+            raise ValueError(stage + " 未暂停")
+        uri = (folder / "study.sqlite").as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            manifest = json.loads(db.execute("SELECT spec FROM meta").fetchone()[0])
+            if manifest != read(folder / "manifest.json") or manifest["stage"] != stage:
+                raise ValueError(stage + " 登记与数据库不符")
+            count, receipts, charged, spent = db.execute(
+                "SELECT count(*),count(reply),count(fee),sum(fee) FROM calls"
+            ).fetchone()
+            if not count or count != receipts or count != charged or not spent:
+                raise ValueError(stage + " 费用或在途请求待核对")
+            if stage == "compare27":
+                proof = read(folder / "verified.json")
+                days = dict(db.execute("SELECT id,max(day) FROM frames GROUP BY id"))
+                if (
+                    days != {1: 30, 2: 30}
+                    or proof["requests"] != count
+                    or policy.fingerprint(manifest) != proof["spec"]
+                ):
+                    raise ValueError("财政对照未完整结算")
+            elif manifest != read(ROOT / "plan" / (stage + ".json")):
+                raise ValueError(stage + " 旧协议不符")
+            totals[stage] = round(spent, 10)
+    return totals
 
 
 def specification(plan):

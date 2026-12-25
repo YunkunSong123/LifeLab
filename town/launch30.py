@@ -147,7 +147,26 @@ def specification(plan):
 
 
 def archived_sources():
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    """Verify the retired branch against its own archive, never the new runner."""
+    if not (FOLDER / "PAUSE").is_file():
+        raise ValueError("原版未封存")
+    parent = launch29.read(REGISTRATION)
+    if (
+        policy.fingerprint(parent)
+        != "858dba7ba344844785590c29e3f358dbe1b90ba41575a2a27837b55eb083a562"
+    ):
+        raise ValueError("原版登记与封存指纹不同")
+    with zipfile.ZipFile(FOLDER / "town-source.zip") as archive:
+        for key, digest in parent["source"].items():
+            name = "launch21" if key == "runner" else key
+            raw = archive.read(f"town/{name}.py")
+            if (
+                hashlib.sha256(raw).hexdigest() != digest
+                and policy.fingerprint(raw.decode("utf8").replace("\r\n", "\n"))
+                != digest
+            ):
+                raise ValueError("原版归档源码不符 " + key)
+    return parent["source"]
 
 
 def check(plan, *, archived=False):

@@ -23,8 +23,8 @@ OUTPUT = launch44.ROOT / "output" / "sensitivity46"
 CAP = 2.0
 SHUFFLE = 460222
 PREVIOUS = {
-    probe.FOLDER: "unavailable-in-offline-distribution",
-    followup.FOLDER: "unavailable-in-offline-distribution",
+    probe.FOLDER: "89f17395db63540edd807466b0840207148b47f47cdf8e556477fbd36e42587e",
+    followup.FOLDER: "0bdd53b9e743db1ad0f68d0b2acb053e6d949a99404e10b1d164f428c7445f41",
 }
 
 
@@ -67,7 +67,34 @@ def jobs(plan, items):
 
 
 def prepare(plan):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    previous = previous_cost(plan)
+    items = scenarios.generate(plan)
+    queue = jobs(plan, items)
+    files = [Path(__file__).parent / name for name in (
+        "__init__.py", "study.py", "scenarios.py", "transport.py",
+    )]
+    files += [Path(probe.__file__).parent / name for name in (
+        "__init__.py", "choice.py", "layout.py", "probe.py", "followup.py",
+    )]
+    spec = {
+        "stage": FOLDER.name, "seed": scenarios.SEED, "sample": scenarios.COUNT,
+        "states": scenarios.STATES, "shuffle": SHUFFLE, "count": len(queue),
+        "previousSpend": previous, "combinedLimit": 800, "cap": CAP, "base": probe.CONTROL,
+        "models": plan["models"], "exchange": plan["exchange_assumption"],
+        "sameArmLimits": transport.LIMITS, "qwenThinkingBudget": transport.THINKING_BUDGET,
+        "questions": policy.fingerprint([(k, digest) for k, _, _, digest in queue]),
+        "sources": {p.relative_to(launch44.ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in files},
+        "measures": [
+            "first-answer validity and observed thinking", "purchase and quantity by condition",
+            "paired pantry, cash and hunger contrasts at fixed order",
+            "market order flips and identical-question flips",
+            "work and leisure independent reversals and identical-question flips",
+            "cost, output tokens and elapsed time",
+        ],
+    }
+    launch40.budget(spec)
+    return json.loads(json.dumps(spec)), queue
 
 
 def archive(spec):

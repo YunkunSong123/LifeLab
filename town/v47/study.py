@@ -14,13 +14,44 @@ FOLDER = launch21.ROOT / "runs" / "menu47"
 OUTPUT = launch21.ROOT / "output" / "menu47"
 CAP = 2.5
 PREVIOUS = {
-    paired.FOLDER: "unavailable-in-offline-distribution",
-    low.FOLDER: "unavailable-in-offline-distribution",
+    paired.FOLDER: "2c924efef1f7c3bdf26e9655e4a766bc4480de6678f539f207e4eb427cf5f0b3",
+    low.FOLDER: "deff8761b97050a13889cfaec7f62d24279c84e207e317457c986b9906d21a71",
 }
 
 
 def prepare(plan):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    with patch.dict(paired.PREVIOUS, PREVIOUS):
+        previous = paired.previous_cost(plan)
+    if round(800 - sum(previous.values()), 10) != 523.29491108:
+        raise ValueError("历史费用未完整计入")
+    sources = launch29.read(paired.FOLDER / "manifest.json")["sources"]
+    for name, digest in sources.items():
+        if hashlib.sha256((launch21.ROOT / name).read_bytes()).hexdigest() != digest:
+            raise ValueError("对照依赖变化 " + name)
+    for file in (Path(__file__), Path(menu.__file__), Path(cases.__file__), Path(__file__).with_name("__init__.py")):
+        sources[file.relative_to(launch21.ROOT).as_posix()] = hashlib.sha256(file.read_bytes()).hexdigest()
+    tasks = cases.generate(plan)
+    routes = {r["model"]: dict(r, input_reserve=routes16.SOCIAL_INPUT) for r in plan["models"]}
+    if any(r["thinking"] or r["max_tokens"] != 256 for r in routes.values()):
+        raise ValueError("只允许直接回答")
+    jobs = [(q.key, routes[q.model], q, policy.fingerprint(routes16.payload(routes[q.model], q.messages)))
+            for q in tasks]
+    spec = {
+        "stage": FOLDER.name, "sources": sources, "base": probe.CONTROL, "count": len(jobs),
+        "previousSpend": previous, "combinedLimit": 800, "cap": CAP,
+        "models": plan["models"], "exchange": plan["exchange_assumption"],
+        "worldSeeds": list(cases.SEEDS), "shuffle": 470313,
+        "variants": list(menu.VARIANTS), "orders": list(cases.ORDERS),
+        "questions": policy.fingerprint([(key, digest) for key, _, _, digest in jobs]),
+        "outcomes": [
+            "matched original, duplicate and single-list reversal for work and leisure",
+            "absolute changes, excess over duplicate, first answer validity, missing leisure",
+            "joint one-place rotation, first rank, concentration, explicit passes",
+            "common complete comparisons across variants, separate seed checks",
+        ],
+    }
+    launch40.budget(spec)
+    return spec, jobs
 
 
 def main():

@@ -13,13 +13,14 @@ from ..v48b import __main__ as prior
 from . import market
 
 STOPPED = prior.TRIAL
-MANIFEST = "unavailable-in-offline-distribution"
-DATABASE = "unavailable-in-offline-distribution"
+MANIFEST = "19c299da46bc63738bb08acebb192846e2c6c683ad63094135f0779f5217bc56"
+DATABASE = "19832b1f0af1f7bb33e83c24ae2fac3fd72b4eda16054e3f8ccd53d2eb54d893"
 TRIAL = STOPPED.with_name("probe44_position48c")
 FOLDER = prior.FOLDER.with_name("formal48c")
 REGISTRATION = prior.REGISTRATION.with_name("formal48c.json")
 OUTPUT = prior.OUTPUT.with_name("position48c")
 EXCLUDED = f"{STOPPED.name}.changedRetries"
+REPLACED = {f"210801/3/5/market/{n}" for n in range(2, 9)}
 original_dispatch = launch44.dispatch
 
 
@@ -28,11 +29,50 @@ def read_only(folder):
 
 
 def source_calls():
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    if not (STOPPED / "PAUSE").is_file() or launch40.database_hash(STOPPED) != DATABASE:
+        raise ValueError("原短试未封存或数据库已变化")
+    with read_only(STOPPED) as db:
+        rows = db.execute(
+            "SELECT k,model,digest,fee,reply,started,elapsed FROM calls ORDER BY rowid"
+        ).fetchall()
+    retries = {r[0] for r in rows if "/market/" in r[0] and r[0].split("/")[4] in "2345678"}
+    if retries != REPLACED or any(row[4] is None for row in rows):
+        raise ValueError("只有登记的七次晚市重答可以更换")
+    return [row for row in rows if row[0] not in REPLACED]
 
 
 def candidate(plan):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    spec = prior.candidate(plan)
+    failed = launch29.read(STOPPED / "manifest.json")
+    if policy.fingerprint(failed) != MANIFEST or failed["previousSpend"] != spec["previousSpend"]:
+        raise ValueError("失败短试的版本或费用不符")
+    launch40.verify_archive(STOPPED / "town-source.zip", failed)
+    count, spent = launch40.ledger(STOPPED, failed, {1: 2})
+    rows = source_calls()
+    imported = round(sum(row[3] for row in rows), 10)
+    if (count, spent, len(rows), imported) != (1453, 0.894980232, 1446, 0.876031632):
+        raise ValueError("短试回执和费用未对齐")
+    # The 1,446 retained calls are billed inside the new short trial. Only the
+    # discarded seven are charged separately. A formal world imports zero calls.
+    spec["previousSpend"][EXCLUDED] = round(spent - imported, 10)
+    spec["stage"] = FOLDER.name
+    spec["retry48c"] = {
+        "manifest": MANIFEST,
+        "database": DATABASE,
+        "retained": len(rows),
+        "trialCredit": imported,
+        "excluded": sorted(REPLACED),
+        "oldCost": spent,
+    }
+    spec["decisionProtocol"]["marketRetry48c"] = {
+        "first": "unchanged",
+        "repeatOnlyOfferedQuantities": 2,
+        "repeatWithLabels": 3,
+    }
+    for path in sorted(Path(__file__).parent.glob("*.py")):
+        spec["source"][f"v48c/{path.stem}"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    launch40.budget(spec)
+    return spec
 
 
 def allowance(spec):

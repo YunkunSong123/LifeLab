@@ -21,13 +21,38 @@ TRIAL = ROOT / "runs" / "probe44_position48"
 REGISTRATION = ROOT / "plan" / "formal48.json"
 PREVIOUS = {
     **menu_study.PREVIOUS,
-    menu_study.FOLDER: "unavailable-in-offline-distribution",
-    followup.FOLDER: "unavailable-in-offline-distribution",
+    menu_study.FOLDER: "93df616d4a536702a480bca126774b9e3854da960f960a06b9825658b4655c0b",
+    followup.FOLDER: "7c05e6b47e5b02bd469595761f215ed6aa60dc41f55a394e049f937a0be9f0d4",
 }
 
 
 def candidate(plan):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    spec = launch44.candidate(plan)
+    with patch.dict(previous.PREVIOUS, PREVIOUS):
+        costs = previous.previous_cost(plan)
+    spec.update(stage=FOLDER.name, previousSpend=costs)
+    if launch40.budget(spec) != 520.923716432:
+        raise ValueError("累计支出未完整计入")
+    if any(route["thinking"] for route in plan["models"]):
+        raise ValueError("只允许直接回答")
+    for package in ("v45", "v46", "v47", "v48"):
+        for path in sorted((ROOT / "town" / package).glob("*.py")):
+            name = f"{package}/{path.stem}"
+            spec["source"][name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    spec["decisionProtocol"].update(
+        split45=True,
+        inline45=True,
+        position48={
+            "version": 1,
+            "menus": ["work", "leisure"],
+            "group": ["world", "model", "menu", "width"],
+            "allocation": "minimum sum of squared exposures, seeded tie breaks, actor order",
+            "analysis": "explicit choice before confirmation, equal ranks within width, observed widths",
+            "missing": "exclude, report coverage, no extrapolation",
+            "retries": "same order, separate receipts, one decision",
+        },
+    )
+    return spec
 
 
 def archive_formal(folder, spec):

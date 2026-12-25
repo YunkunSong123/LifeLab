@@ -47,7 +47,60 @@ def ledger(folder, spec, expected):
 
 
 def candidate(plan):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    original, _ = launch30.check(plan, archived=True)
+    old = launch30.FOLDER
+    if hashlib.sha256((old / "study.sqlite").read_bytes()).hexdigest() != (
+        "9028ee53f2c45ff04d1b6df50cebd8da20702cf6f114fef0c2a69d89be7d9448"
+    ):
+        raise ValueError("暂停的 0.31 账本已变更")
+    n, cost = ledger(old, original, {1: 14, 2: 0})
+    if (n, cost) != (5979, 4.11347988):
+        raise ValueError("原轮次费用或调用数不符")
+    pilot = ROOT / "runs/probe38"
+    first = launch29.read(pilot / "manifest.json")
+    if not (pilot / "PAUSE").is_file() or policy.fingerprint(first) != (
+        "a7058ac82b532a35e3c6e7ddb9127435a1b103f20408e118324094c04d45195d"
+    ):
+        raise ValueError("初次短试未隔离")
+    spec = launch30.specification(plan)
+    for key in ("assignments", "models", "days", "settings", "exchange", "defaults"):
+        if original[key] != spec[key]:
+            raise ValueError("非社交实验条件变化 " + key)
+    spec.update(
+        stage="formal32",
+        settings=SETTINGS,
+        previousSpend={
+            **original["previousSpend"],
+            "formal31": cost,
+            "probe38Reserved": first["cap"],
+        },
+        predecessor=policy.fingerprint(original),
+        correspondence={
+            "actions": list(simple38.SIGNALS),
+            "optionalMoods": list(simple38.MOODS),
+            "maxRecipients": simple38.MAX_PEOPLE,
+            "freeText": False,
+            "formMaxTokens": routes16.DIRECT_LIMIT,
+            "shuffleLabels": True,
+            "oneActiveProjectPerPairAndType": True,
+            "atomicRoster": True,
+            "transactionsSinglePeerOnly": True,
+        },
+    )
+    for name in ("guard38", "simple38", "launch38", "proof38"):
+        spec["source"][name] = policy.fingerprint(
+            (ROOT / "town" / (name + ".py")).read_text("utf8")
+        )
+    protocol = spec["decisionProtocol"]
+    protocol.update(
+        social="simple38", targetRetryFromAttempt=2, actionRetryFromAttempt=2
+    )
+    protocol["formatIsolation"].update(
+        socialTargetOnly="warn below the percentage unless actor limit is reached",
+        stopAtTargetPercent=guard38.RATE_PERCENT,
+        stopAtActorMisses=guard38.ACTOR_LIMIT,
+    )
+    return spec
 
 
 def trial_spec(spec):

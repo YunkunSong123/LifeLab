@@ -28,8 +28,8 @@ REGISTRATION = ROOT / "plan/formal34.json"
 SETTINGS = {**launch39.SETTINGS, "daily40": True}
 TRIAL_DAYS = 3
 TRIAL_CAP = 3
-CONTROL = "unavailable-in-offline-distribution"
-CONTROL_DATABASE = "unavailable-in-offline-distribution"
+CONTROL = "5853e2e10602b52734e85d8b906591eeabaffd29e167e1d3c9a826752d469557"
+CONTROL_DATABASE = "ca597757e269fd49f9f193bec3034450e6ab1aead01175541eb395d3e101e93e"
 EDITABLE = {
     "structure",
     "clockwork",
@@ -95,7 +95,21 @@ def archive_sources(folder, spec):
 
 
 def control():
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    folder = launch39.FOLDER
+    spec = launch29.read(launch39.REGISTRATION)
+    if (
+        not (folder / "PAUSE").is_file()
+        or policy.fingerprint(spec) != CONTROL
+        or database_hash(folder) != CONTROL_DATABASE
+    ):
+        raise ValueError("0.33 对照未暂停或封存已变更")
+    verify_archive(folder / "town-source.zip", spec)
+    # Day 80 had 237 receipts before the pause. Include their fees even though
+    # the last settled state is day 79. No day-80 decisions enter either town.
+    calls, cost = ledger(folder, spec, {1: 79, 2: 0})
+    if (calls, cost) != (32465, 22.06684008):
+        raise ValueError("0.33 已返回请求或费用不符")
+    return spec, cost
 
 
 def first_trial_cost(previous):

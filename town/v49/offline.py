@@ -15,7 +15,23 @@ OUTPUT = launch21.ROOT / "output" / "occupation49"
 
 
 def candidate():
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    spec = json.loads(recovery.REGISTRATION.read_text("utf-8"))
+    if (
+        policy.fingerprint(spec)
+        != "2dc95db3b7a6a4935aee74e15eaa5cc92bcf97ff3e12735189b1a7623a255e1f"
+    ):
+        raise ValueError("登记的 0.48c 对照已变化")
+    for name, digest in spec["source"].items():
+        source = launch21.ROOT / "town" / f"{name}.py"
+        if hashlib.sha256(source.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"冻结源码与对照不符 {name}")
+    spec.pop("validatedBy")
+    spec.pop("validation48")
+    spec["stage"] = "occupation49-offline"
+    spec["decisionProtocol"]["occupations49"] = True
+    for path in sorted(Path(__file__).parent.glob("*.py")):
+        spec["source"][f"v49/{path.stem}"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return spec
 
 
 def verify(seed=210801):

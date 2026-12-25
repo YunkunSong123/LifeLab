@@ -28,8 +28,8 @@ REGISTRATION = ROOT / "plan/formal33.json"
 SETTINGS = {**launch38.SETTINGS, "invite39": True}
 TRIAL_DAYS = 3
 TRIAL_CAP = 3
-CONTROL = "unavailable-in-offline-distribution"
-CONTROL_DATABASE = "unavailable-in-offline-distribution"
+CONTROL = "d1b3e8eed9f78454f42320f408f08e4fae4edf10f0341ff54294aee455456715"
+CONTROL_DATABASE = "55fbf19dadbf87df1b90938262f0bec066f1ff0edb6d93168297ab9f488df05e"
 EDITABLE = {
     "society",
     "clockwork",
@@ -74,7 +74,28 @@ def database_hash(folder):
 
 
 def control():
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    folder = launch38.FOLDER
+    previous = launch29.read(launch38.REGISTRATION)
+    if (
+        not (folder / "PAUSE").is_file()
+        or policy.fingerprint(previous) != CONTROL
+        or database_hash(folder) != CONTROL_DATABASE
+    ):
+        raise ValueError("0.32 对照组未暂停或已变更")
+    with zipfile.ZipFile(folder / "town-source.zip") as archive:
+        for key, digest in previous["source"].items():
+            name = "launch21" if key == "runner" else key
+            raw = archive.read(f"town/{name}.py")
+            if (
+                hashlib.sha256(raw).hexdigest() != digest
+                and policy.fingerprint(raw.decode("utf8").replace("\r\n", "\n"))
+                != digest
+            ):
+                raise ValueError("0.32 封存源码不符 " + key)
+    calls, cost = ledger(folder, previous, {1: 28, 2: 0})
+    if (calls, cost) != (11421, 7.23872628):
+        raise ValueError("0.32 回执或费用与封存结果不符")
+    return previous, cost
 
 
 def first_trial_cost(previous):

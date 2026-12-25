@@ -19,7 +19,7 @@ ROOT = parent.ROOT
 FOLDER = ROOT / "runs/formal49e"
 OUTPUT = ROOT / "output/occupation49e"
 REGISTRATION = ROOT / "plan/formal49e.json"
-MANIFEST = "unavailable-in-offline-distribution"
+MANIFEST = "f0d74dd5b248be1baf312c394aa417d9b7c2b60204174676ee7932733676cd64"
 LIMIT = 1000
 ANCESTORS = (*parent.ANCESTORS, parent.FOLDER)
 
@@ -45,7 +45,27 @@ def window(key):
 
 
 def transition(db):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    days = dict(db.execute("SELECT id,max(day) FROM frames GROUP BY id"))
+    if days[2] or not 323 <= days[1] < 1080:
+        raise ValueError("只支持世界一的未完成阶段")
+    day = days[1] + 1
+    existing = db.execute(
+        "SELECT k,model FROM calls WHERE k GLOB ?", (f"210801/{day}/*",)
+    ).fetchall()
+    windows = sorted({window(key) for key, model in existing if model == QWEN})
+    count, done, spent = db.execute(
+        "SELECT count(*),count(reply),sum(fee) FROM calls"
+    ).fetchone()
+    if count != done:
+        raise ValueError("有在途请求，暂不切换")
+    return {
+        "stage": parent.FOLDER.name,
+        "closedDays": {"210801": days[1], "210802": 0},
+        "importedCalls": count,
+        "includedInLedger": round(spent, 10),
+        "unfinishedDayCalls": len(existing),
+        "legacyWindows": windows,
+    }
 
 
 def specification(plan, boundary, verification):
@@ -73,7 +93,19 @@ def specification(plan, boundary, verification):
 
 
 def candidate(plan):
-    raise RuntimeError("Historical run unavailable in the offline distribution")
+    if not (parent.FOLDER / "PAUSE").is_file():
+        raise ValueError("请先在无在途请求时封存正式 0.49d")
+    with read_only(parent.FOLDER) as db:
+        boundary = transition(db)
+    boundary["database"] = launch40.database_hash(parent.FOLDER)
+    old = launch29.read(parent.REGISTRATION)
+    launch40.verify_archive(parent.FOLDER / "town-source.zip", old)
+    ledger = launch40.ledger(
+        parent.FOLDER, old, {1: boundary["closedDays"]["210801"], 2: 0}
+    )
+    if ledger != (boundary["importedCalls"], boundary["includedInLedger"]):
+        raise ValueError("原账本费用或回执有误")
+    return specification(plan, boundary, probe.proof())
 
 
 @contextmanager

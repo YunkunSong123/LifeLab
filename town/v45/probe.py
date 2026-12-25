@@ -21,8 +21,8 @@ from . import choice
 
 FOLDER = launch44.ROOT / "runs" / "position45"
 OUTPUT = launch44.ROOT / "output" / "position45"
-CONTROL = "unavailable-in-offline-distribution"
-DATABASE = "unavailable-in-offline-distribution"
+CONTROL = "8ab5a534b41ab8fec83a6b71cd3fde9b418e1772bd1bfb7576482b0f72d85a99"
+DATABASE = "5056e2e003237fafbf6467d3aab781799c5900ec772e4b553f29c243870ff137"
 LLAMA = "meta-llama/llama-3.1-8b-instruct"
 SEED = 450120
 
